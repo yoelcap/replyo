@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
-import type { ChartDataPoint } from "@/lib/mock/dashboardData";
+import type { ChartDataPoint } from "@/lib/types";
 import {
   LineChart,
   Line,

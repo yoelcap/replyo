@@ -1,7 +1,7 @@
 "use client";
 
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
-import type { LanguageBucket } from "@/lib/mock/insightsData";
+import type { LanguageBucket } from "@/lib/types";
 
 const TOOLTIP_STYLE = {
   background: "#fdfbf6",

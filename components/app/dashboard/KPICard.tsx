@@ -1,7 +1,7 @@
 "use client";
 
 import { TrendingUp, TrendingDown } from "lucide-react";
-import type { Metric } from "@/lib/mock/dashboardData";
+import type { Metric } from "@/lib/types";
 
 interface KPICardProps {
   label: string;

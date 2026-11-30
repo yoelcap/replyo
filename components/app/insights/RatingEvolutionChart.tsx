@@ -9,7 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import type { RatingPoint } from "@/lib/mock/insightsData";
+import type { RatingPoint } from "@/lib/types";
 
 const TOOLTIP_STYLE = {
   background: "#fdfbf6",

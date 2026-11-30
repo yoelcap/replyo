@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, AlertCircle, Info, RefreshCw } from "lucide-react";
+import { AlertTriangle, AlertCircle, RefreshCw } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { useInsightsData } from "@/lib/hooks/useInsightsData";
-import type { Period, Topic, CriticalIssue } from "@/lib/mock/insightsData";
+import type { Period, CriticalReview } from "@/lib/types";
 import { KPICard } from "@/components/app/dashboard/KPICard";
 import { RatingEvolutionChart } from "@/components/app/insights/RatingEvolutionChart";
 import { StarsChart } from "@/components/app/insights/StarsChart";
@@ -53,140 +54,62 @@ function ChartSkeleton({ height = 200 }: { height?: number }) {
   );
 }
 
-// ─── Topics section ───────────────────────────────────────────────────────────
-function TopicsSection({ topics, t }: { topics: Topic[]; t: (k: string) => string }) {
-  if (!topics.length) {
-    return (
-      <div className="bg-paper border border-line rounded-2xl p-5">
-        <h2 className="font-serif font-semibold text-ink text-base mb-4">
-          {t("app.insights.topics_title")}
-        </h2>
-        <div className="flex items-center justify-center py-8">
-          <p className="text-sm text-muted">{t("app.insights.empty_topics")}</p>
-        </div>
-      </div>
-    );
-  }
-
-  const maxCount = Math.max(...topics.map((tp) => tp.count));
-
-  return (
-    <div className="bg-paper border border-line rounded-2xl p-5">
-      <h2 className="font-serif font-semibold text-ink text-base mb-5">
-        {t("app.insights.topics_title")}
-      </h2>
-      <ul className="space-y-3.5">
-        {topics.map((topic) => (
-          <li key={topic.name} className="flex items-center gap-3">
-            <span className="w-36 text-sm text-ink shrink-0 truncate">{topic.name}</span>
-            <div className="flex-1 h-2 bg-cream-dark rounded-full overflow-hidden flex">
-              <div
-                className="h-full bg-forest transition-all"
-                style={{ width: `${(topic.count / maxCount) * topic.positivePercent}%` }}
-              />
-              <div
-                className="h-full bg-terra transition-all"
-                style={{ width: `${(topic.count / maxCount) * (100 - topic.positivePercent)}%` }}
-              />
-            </div>
-            <div className="flex items-center gap-2 shrink-0 text-xs">
-              <span className="text-ink font-medium w-5 text-right">{topic.count}</span>
-              <span className="text-muted hidden sm:inline">{t("app.insights.topics_count")}</span>
-              <span className="text-forest w-10 hidden md:inline">
-                {topic.positivePercent}% {t("app.insights.topics_pos")}
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <div className="flex items-center gap-4 mt-4 pt-3 border-t border-line">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-forest" />
-          <span className="text-xs text-muted">{t("app.insights.topics_pos")}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-terra" />
-          <span className="text-xs text-muted">{t("app.insights.topics_neg")}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Critical issues section ──────────────────────────────────────────────────
-const severityConfig = {
-  high: {
-    icon: AlertTriangle,
-    class: "text-terra bg-terra/10",
-    labelKey: "app.insights.severity_high",
-  },
-  medium: {
-    icon: AlertCircle,
-    class: "text-gold bg-gold/10",
-    labelKey: "app.insights.severity_medium",
-  },
-  low: {
-    icon: Info,
-    class: "text-muted bg-muted/10",
-    labelKey: "app.insights.severity_low",
-  },
-} as const;
-
-function SeverityBadge({
-  severity,
-  t,
-}: {
-  severity: CriticalIssue["severity"];
-  t: (k: string) => string;
-}) {
-  const cfg = severityConfig[severity];
-  const Icon = cfg.icon;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium",
-        cfg.class
-      )}
-    >
-      <Icon size={10} />
-      {t(cfg.labelKey)}
-    </span>
-  );
-}
-
+// ─── Critical reviews section ─────────────────────────────────────────────────
 function CriticalSection({
-  issues,
+  reviews,
+  locale,
   t,
 }: {
-  issues: CriticalIssue[];
+  reviews: CriticalReview[];
+  locale: string;
   t: (k: string) => string;
 }) {
   return (
-    <div className="bg-paper border border-line rounded-2xl p-5">
-      <h2 className="font-serif font-semibold text-ink text-base mb-4">
-        {t("app.insights.critical_title")}
-      </h2>
-      {issues.length === 0 ? (
+    <div className="bg-paper border border-line rounded-2xl p-5" data-testid="critical-reviews">
+      <div className="flex items-baseline justify-between gap-3 mb-4 flex-wrap">
+        <h2 className="font-serif font-semibold text-ink text-base">
+          {t("app.insights.critical_title")}
+        </h2>
+        <Link href="/reviews" className="text-xs text-forest hover:underline">
+          {t("app.insights.see_reviews")}
+        </Link>
+      </div>
+      {reviews.length === 0 ? (
         <div className="flex items-center justify-center py-6">
           <p className="text-sm text-muted">{t("app.insights.empty_critical")}</p>
         </div>
       ) : (
         <ul className="divide-y divide-line">
-          {issues.map((issue) => (
-            <li key={issue.id} className="py-3.5 first:pt-0 last:pb-0">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="text-sm font-semibold text-ink">{issue.topic}</span>
-                    <SeverityBadge severity={issue.severity} t={t} />
-                  </div>
-                  <p className="text-xs text-muted leading-relaxed italic">{issue.example}</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <span className="text-sm font-semibold text-terra">{issue.mentions}</span>
-                  <p className="text-[11px] text-muted">{t("app.insights.critical_mentions")}</p>
-                </div>
+          {reviews.map((review) => (
+            <li key={review.id} className="py-3.5 first:pt-0 last:pb-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium",
+                    review.rating === 1 ? "text-terra bg-terra/10" : "text-gold bg-gold/10"
+                  )}
+                >
+                  {review.rating === 1 ? <AlertTriangle size={10} /> : <AlertCircle size={10} />}
+                  {review.rating} ★
+                </span>
+                <span className="text-xs text-muted">
+                  {new Date(review.date).toLocaleDateString(locale, {
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </span>
+                <span
+                  className={cn(
+                    "text-[11px] font-medium",
+                    review.answered ? "text-forest" : "text-terra"
+                  )}
+                >
+                  {review.answered
+                    ? t("app.insights.critical_answered")
+                    : t("app.insights.critical_unanswered")}
+                </span>
               </div>
+              <p className="text-xs text-muted leading-relaxed italic">«{review.excerpt}»</p>
             </li>
           ))}
         </ul>
@@ -197,10 +120,10 @@ function CriticalSection({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function InsightsPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const router = useRouter();
   const [period, setPeriod] = useState<Period>("30d");
-  const { data, loading, error, totalReviews, retry } = useInsightsData(period);
+  const { data, loading, error, totalReviews, periodReviews, retry } = useInsightsData(period, locale);
   const contextLabel = t(periodContextKey[period]);
 
   // ─── Loading skeleton ──────────────────────────────────────────────────────
@@ -224,7 +147,6 @@ export default function InsightsPage() {
           <ChartSkeleton height={180} />
           <ChartSkeleton height={180} />
         </div>
-        <ChartSkeleton height={120} />
         <ChartSkeleton height={120} />
       </div>
     );
@@ -377,11 +299,14 @@ export default function InsightsPage() {
         />
       </div>
 
-      {/* Topics */}
-      <TopicsSection topics={data!.topics} t={t} />
+      {periodReviews === 0 && (
+        <p className="text-sm text-muted bg-paper border border-line rounded-2xl px-5 py-4">
+          {t("app.insights.empty_period")}
+        </p>
+      )}
 
-      {/* Critical issues */}
-      <CriticalSection issues={data!.criticalIssues} t={t} />
+      {/* Critical reviews (1-2★) */}
+      <CriticalSection reviews={data!.criticalReviews} locale={locale} t={t} />
     </div>
   );
 }

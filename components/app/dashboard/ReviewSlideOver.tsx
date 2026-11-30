@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { X, Star, RefreshCw } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import type { Review } from "@/lib/mock/dashboardData";
+import type { Review } from "@/lib/types";
 
 function StarRating({ rating }: { rating: number }) {
   return (

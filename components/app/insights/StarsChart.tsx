@@ -9,7 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import type { StarBucket } from "@/lib/mock/insightsData";
+import type { StarBucket } from "@/lib/types";
 
 const TOOLTIP_STYLE = {
   background: "#fdfbf6",

@@ -2,7 +2,7 @@
 
 import { TrendingUp, AlertTriangle, Info } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import type { SmartAlert } from "@/lib/mock/dashboardData";
+import type { SmartAlert } from "@/lib/types";
 
 const alertStyles = {
   info: {
