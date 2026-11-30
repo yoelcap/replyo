@@ -143,6 +143,7 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
   const [platform, setPlatform] = useState("manual");
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState({ customerName: false, reviewText: false });
+  const [saveError, setSaveError] = useState(false);
 
   const nameError = touched.customerName && !customerName.trim()
     ? t("app.reviews.form_validation_name")
@@ -159,6 +160,7 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
     if (!isValid) return;
 
     setSaving(true);
+    setSaveError(false);
     const { data: inserted, error } = await supabase
       .from("reviews")
       .insert({
@@ -177,6 +179,8 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
     setSaving(false);
 
     if (error || !inserted) {
+      console.error("add review failed:", error);
+      setSaveError(true);
       return;
     }
 
@@ -205,14 +209,20 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
     <>
       <div className="fixed inset-0 bg-ink/40 z-40" onClick={onClose} />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="bg-paper rounded-2xl shadow-2xl w-full max-w-[520px] flex flex-col max-h-[90vh] overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-review-title"
+          className="bg-paper rounded-2xl shadow-2xl w-full max-w-[520px] flex flex-col max-h-[90vh] overflow-y-auto"
+        >
           {/* Header */}
           <div className="px-6 py-4 border-b border-line flex items-center justify-between shrink-0">
-            <h2 className="font-serif font-semibold text-ink text-base">
+            <h2 id="add-review-title" className="font-serif font-semibold text-ink text-base">
               {t("app.reviews.addReview")}
             </h2>
             <button
               onClick={onClose}
+              aria-label={t("app.review_panel.close")}
               className="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:bg-cream hover:text-ink transition-colors"
             >
               <X size={16} />
@@ -222,11 +232,13 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
           <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
             {/* Customer name */}
             <div>
-              <label className="block text-xs font-medium text-ink-soft mb-1">
+              <label htmlFor="review-customer" className="block text-xs font-medium text-ink-soft mb-1">
                 {t("app.reviews.form_customerName")} *
               </label>
               <input
+                id="review-customer"
                 type="text"
+                maxLength={120}
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 onBlur={() => setTouched((p) => ({ ...p, customerName: true }))}
@@ -237,14 +249,17 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
 
             {/* Rating */}
             <div>
-              <label className="block text-xs font-medium text-ink-soft mb-1">
+              <span id="review-rating-label" className="block text-xs font-medium text-ink-soft mb-1">
                 {t("app.reviews.form_rating")}
-              </label>
-              <div className="flex gap-1">
+              </span>
+              <div className="flex gap-1" role="radiogroup" aria-labelledby="review-rating-label">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
                     type="button"
+                    role="radio"
+                    aria-checked={rating === n}
+                    aria-label={`${n} ★`}
                     onClick={() => setRating(n)}
                     className="p-0.5"
                   >
@@ -259,11 +274,13 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
 
             {/* Date */}
             <div>
-              <label className="block text-xs font-medium text-ink-soft mb-1">
+              <label htmlFor="review-date" className="block text-xs font-medium text-ink-soft mb-1">
                 {t("app.reviews.form_date")}
               </label>
               <input
+                id="review-date"
                 type="date"
+                max={todayISO()}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full border border-line rounded-lg px-3 py-2 text-sm text-ink bg-cream focus:outline-none focus:ring-1 focus:ring-forest/40"
@@ -272,10 +289,12 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
 
             {/* Review text */}
             <div>
-              <label className="block text-xs font-medium text-ink-soft mb-1">
+              <label htmlFor="review-text" className="block text-xs font-medium text-ink-soft mb-1">
                 {t("app.reviews.form_reviewText")} *
               </label>
               <textarea
+                id="review-text"
+                maxLength={5000}
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
                 onBlur={() => setTouched((p) => ({ ...p, reviewText: true }))}
@@ -288,10 +307,11 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
             {/* Language + Platform row */}
             <div className="flex gap-3">
               <div className="flex-1">
-                <label className="block text-xs font-medium text-ink-soft mb-1">
+                <label htmlFor="review-language" className="block text-xs font-medium text-ink-soft mb-1">
                   {t("app.reviews.form_language")}
                 </label>
                 <select
+                  id="review-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   className="w-full border border-line rounded-lg px-3 py-2 text-sm text-ink bg-cream focus:outline-none focus:ring-1 focus:ring-forest/40"
@@ -304,10 +324,11 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
                 </select>
               </div>
               <div className="flex-1">
-                <label className="block text-xs font-medium text-ink-soft mb-1">
+                <label htmlFor="review-platform" className="block text-xs font-medium text-ink-soft mb-1">
                   {t("app.reviews.form_platform")}
                 </label>
                 <select
+                  id="review-platform"
                   value={platform}
                   onChange={(e) => setPlatform(e.target.value)}
                   className="w-full border border-line rounded-lg px-3 py-2 text-sm text-ink bg-cream focus:outline-none focus:ring-1 focus:ring-forest/40"
@@ -319,6 +340,12 @@ function AddReviewModal({ onClose, onSaved, businessId }: AddReviewModalProps) {
                 </select>
               </div>
             </div>
+
+            {saveError && (
+              <p role="alert" className="text-xs text-terra">
+                {t("app.reviews.actionError")}
+              </p>
+            )}
 
             {/* Submit */}
             <button
@@ -412,11 +439,20 @@ export default function ReviewsPage() {
   // ── Actions ────────────────────────────────────────────────────────────────
 
   const handleApprove = useCallback(async (id: string) => {
-    await supabase.from("reviews").update({ status: "approved" }).eq("id", id);
-    await supabase
+    // Response first: if it fails, the review stays pending instead of being
+    // marked answered without an approved reply.
+    const { error: responseError } = await supabase
       .from("responses")
       .update({ status: "approved", approved_at: new Date().toISOString() })
       .eq("review_id", id);
+    const { error: reviewError } = responseError
+      ? { error: responseError }
+      : await supabase.from("reviews").update({ status: "approved" }).eq("id", id);
+    if (reviewError) {
+      console.error("approve failed:", reviewError);
+      toast.error(t("app.reviews.actionError"));
+      return;
+    }
     setReviews((prev) => prev.map((r) => r.id === id ? { ...r, status: "responded" } : r));
     setSelectedReview(null);
     refreshPendingCount();
@@ -424,7 +460,12 @@ export default function ReviewsPage() {
   }, [supabase, t, toast, refreshPendingCount]);
 
   const handleReject = useCallback(async (id: string) => {
-    await supabase.from("reviews").update({ status: "rejected" }).eq("id", id);
+    const { error } = await supabase.from("reviews").update({ status: "rejected" }).eq("id", id);
+    if (error) {
+      console.error("reject failed:", error);
+      toast.error(t("app.reviews.actionError"));
+      return;
+    }
     setReviews((prev) => prev.map((r) => r.id === id ? { ...r, status: "ignored" } : r));
     setSelectedReview(null);
     refreshPendingCount();
@@ -437,7 +478,7 @@ export default function ReviewsPage() {
       .update({ edited_text: newText, status: "edited" })
       .eq("review_id", id);
     if (error) {
-      toast.error(t("app.reviews.generationError"));
+      toast.error(t("app.reviews.actionError"));
       return;
     }
     setReviews((prev) =>
@@ -450,7 +491,11 @@ export default function ReviewsPage() {
   }, [supabase, t, toast]);
 
   const handleRetry = useCallback(async (id: string) => {
-    toast.info(t("app.reviews.generating"));
+    const markGenerating = (status: string | null) => {
+      setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, responseStatus: status } : r)));
+      setSelectedReview((prev) => (prev?.id === id ? { ...prev, responseStatus: status } : prev));
+    };
+    markGenerating("generating");
     const res = await fetch("/api/responses/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -470,6 +515,7 @@ export default function ReviewsPage() {
       );
       toast.success(t("app.reviews.responseReady"));
     } else {
+      markGenerating(res.status === 429 ? null : "generation_failed");
       toast.error(t(await generationErrorKey(res)));
     }
   }, [t, toast]);
@@ -581,6 +627,8 @@ export default function ReviewsPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <select
               value={starsFilter}
+              aria-label={t("app.reviews.form_rating")}
+              data-testid="stars-filter"
               onChange={(e) => setStarsFilter(e.target.value as StarsFilter)}
               className="text-sm text-ink border border-line rounded-lg px-3 py-1.5 bg-cream focus:outline-none focus:ring-1 focus:ring-forest/40 cursor-pointer"
             >
@@ -599,6 +647,7 @@ export default function ReviewsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("app.reviews.search_placeholder")}
+                aria-label={t("app.reviews.search_placeholder")}
                 className="w-full pl-8 pr-3 py-1.5 text-sm border border-line rounded-lg bg-cream text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-forest/40"
               />
             </div>
@@ -639,6 +688,7 @@ export default function ReviewsPage() {
               {filtered.map((review) => (
                 <li
                   key={review.id}
+                  data-testid="review-row"
                   className="flex items-start gap-3 px-5 py-3.5 hover:bg-cream/50 transition-colors"
                 >
                   <div className="w-8 h-8 rounded-full bg-forest/10 text-forest flex items-center justify-center text-xs font-semibold shrink-0 mt-0.5">

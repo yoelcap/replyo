@@ -66,6 +66,11 @@ export function TranslationProvider({ children }: { children: ReactNode }) {
     setIsHydrated(true);
   }, []);
 
+  // Keep <html lang> in sync so screen readers and the browser use the right language.
+  useEffect(() => {
+    if (isHydrated) document.documentElement.lang = locale;
+  }, [locale, isHydrated]);
+
   const setLocale = (newLocale: Locale) => {
     setLocaleState(newLocale);
     try {

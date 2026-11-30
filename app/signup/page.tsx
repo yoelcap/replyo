@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-client";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { TranslationProvider, useTranslation } from "@/lib/i18n";
 import { useCaptcha, isCaptchaError } from "@/components/auth/Turnstile";
+import { renderTags } from "@/lib/rich-text";
 
 function SignupForm() {
-  const router = useRouter();
   const { t } = useTranslation();
   const captcha = useCaptcha();
 
@@ -25,7 +24,7 @@ function SignupForm() {
     setError(null);
 
     if (password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+      setError(t("auth.errors.weakPassword"));
       return;
     }
 
@@ -44,8 +43,17 @@ function SignupForm() {
     captcha.reset(); // tokens are single-use
 
     if (signUpError) {
+      const msg = signUpError.message.toLowerCase();
       setError(
-        isCaptchaError(signUpError.message) ? t("auth.errors.captchaFailed") : signUpError.message
+        isCaptchaError(signUpError.message)
+          ? t("auth.errors.captchaFailed")
+          : msg.includes("already registered")
+          ? t("auth.errors.emailAlreadyRegistered")
+          : msg.includes("password")
+          ? t("auth.errors.weakPassword")
+          : msg.includes("email")
+          ? t("auth.errors.invalidEmail")
+          : t("auth.errors.unknown")
       );
       setLoading(false);
       return;
@@ -58,21 +66,18 @@ function SignupForm() {
   if (success) {
     return (
       <AuthLayout
-        title="Revisa tu email"
-        subtitle={`Hemos enviado un enlace de confirmación a ${email}.`}
+        title={t("auth.signup.checkEmailTitle")}
+        subtitle={t("auth.signup.confirmEmail").replace("{email}", email)}
       >
         <div className="space-y-4">
           <div className="px-4 py-4 bg-forest/5 border border-forest/15 rounded-xl">
-            <p className="text-sm text-ink">
-              Haz click en el enlace del email para activar tu cuenta. Si no lo
-              ves, revisa tu carpeta de spam.
-            </p>
+            <p className="text-sm text-ink">{t("auth.signup.checkEmailBody")}</p>
           </div>
           <Link
             href="/login"
             className="block text-center text-sm text-forest font-medium hover:text-terra transition-colors"
           >
-            Volver a iniciar sesión
+            {t("auth.signup.backToLogin")}
           </Link>
         </div>
       </AuthLayout>
@@ -81,13 +86,13 @@ function SignupForm() {
 
   return (
     <AuthLayout
-      title="Crea tu cuenta"
-      subtitle="Empieza gratis. Sin tarjeta de crédito."
+      title={t("auth.signup.title")}
+      subtitle={t("auth.signup.subtitle")}
       footer={
         <>
-          ¿Ya tienes cuenta?{" "}
+          {t("auth.signup.hasAccount")}{" "}
           <Link href="/login" className="text-forest font-medium hover:text-terra transition-colors">
-            Iniciar sesión
+            {t("auth.signup.logIn")}
           </Link>
         </>
       }
@@ -95,7 +100,7 @@ function SignupForm() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-ink mb-2">
-            Nombre
+            {t("auth.signup.fullName")}
           </label>
           <input
             id="name"
@@ -105,13 +110,13 @@ function SignupForm() {
             required
             autoComplete="name"
             className="w-full px-4 py-3 bg-cream border border-line rounded-xl text-ink placeholder:text-ink-soft focus:outline-none focus:border-forest transition-colors"
-            placeholder="María García"
+            placeholder={t("auth.signup.namePlaceholder")}
           />
         </div>
 
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-ink mb-2">
-            Email
+            {t("auth.signup.email")}
           </label>
           <input
             id="email"
@@ -121,13 +126,13 @@ function SignupForm() {
             required
             autoComplete="email"
             className="w-full px-4 py-3 bg-cream border border-line rounded-xl text-ink placeholder:text-ink-soft focus:outline-none focus:border-forest transition-colors"
-            placeholder="tu@restaurante.com"
+            placeholder={t("auth.emailPlaceholder")}
           />
         </div>
 
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-ink mb-2">
-            Contraseña
+            {t("auth.signup.password")}
           </label>
           <input
             id="password"
@@ -138,12 +143,12 @@ function SignupForm() {
             autoComplete="new-password"
             minLength={8}
             className="w-full px-4 py-3 bg-cream border border-line rounded-xl text-ink placeholder:text-ink-soft focus:outline-none focus:border-forest transition-colors"
-            placeholder="Mínimo 8 caracteres"
+            placeholder={t("auth.signup.passwordHint")}
           />
         </div>
 
         {error && (
-          <div className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
+          <div role="alert" className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
             {error}
           </div>
         )}
@@ -158,19 +163,22 @@ function SignupForm() {
           disabled={loading || !captcha.ready}
           className="w-full btn-primary justify-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Creando cuenta..." : "Crear cuenta gratis"}
+          {loading ? t("auth.signup.loading") : t("auth.signup.submit")}
         </button>
 
         <p className="text-xs text-ink-soft text-center leading-relaxed">
-          Al crear tu cuenta aceptas los{" "}
-          <Link href="/terms" className="text-forest hover:text-terra transition-colors">
-            Términos
-          </Link>{" "}
-          y la{" "}
-          <Link href="/privacy" className="text-forest hover:text-terra transition-colors">
-            Política de Privacidad
-          </Link>
-          .
+          {renderTags(t("auth.signup.legal"), {
+            terms: (text) => (
+              <Link href="/terms" className="text-forest hover:text-terra transition-colors">
+                {text}
+              </Link>
+            ),
+            privacy: (text) => (
+              <Link href="/privacy" className="text-forest hover:text-terra transition-colors">
+                {text}
+              </Link>
+            ),
+          })}
         </p>
       </form>
     </AuthLayout>

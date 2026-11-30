@@ -242,7 +242,10 @@
     "header": {
       "profile": "Profil",
       "settings": "Einstellungen",
-      "logout": "Abmelden"
+      "logout": "Abmelden",
+      "openMenu": "Menü öffnen",
+      "language": "Sprache",
+      "account": "Konto"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -303,7 +306,10 @@
       "edit": "Bearbeiten",
       "reject": "Ablehnen",
       "save_changes": "Änderungen speichern",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "no_reply": "Für diese Bewertung gibt es noch keine Antwort.",
+      "generate": "Antwort erstellen"
     },
     "insights": {
       "title": "Einblicke",
@@ -381,7 +387,8 @@
       "loadError": "Fehler beim Laden der Bewertungen",
       "retryLoad": "Erneut versuchen",
       "aiLimitDemo": "Die Demo hat ihr tägliches Limit für KI-Antworten erreicht. Kommen Sie morgen wieder oder erstellen Sie Ihr eigenes Konto.",
-      "aiLimitUser": "Sie haben das Limit für KI-Generierungen erreicht. Bitte warten Sie kurz und versuchen Sie es erneut."
+      "aiLimitUser": "Sie haben das Limit für KI-Generierungen erreicht. Bitte warten Sie kurz und versuchen Sie es erneut.",
+      "actionError": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
     "settings": {
       "title": "Einstellungen",
@@ -517,7 +524,8 @@
       "noAccount": "Noch kein Konto?",
       "signUp": "Registrieren",
       "or": "oder",
-      "continueWithGoogle": "Mit Google fortfahren"
+      "continueWithGoogle": "Mit Google fortfahren",
+      "redirecting": "Weiterleitung..."
     },
     "signup": {
       "title": "Konto erstellen",
@@ -533,7 +541,11 @@
       "hasAccount": "Bereits ein Konto?",
       "logIn": "Anmelden",
       "confirmEmail": "Wir haben eine E-Mail an {email} gesendet. Bestätige dein Konto, um fortzufahren.",
-      "backToLogin": "Zurück zur Anmeldung"
+      "backToLogin": "Zurück zur Anmeldung",
+      "namePlaceholder": "Anna Müller",
+      "checkEmailTitle": "Prüfe deine E-Mails",
+      "checkEmailBody": "Klicke auf den Link in der E-Mail, um dein Konto zu aktivieren. Findest du sie nicht, sieh im Spam-Ordner nach.",
+      "legal": "Mit der Kontoerstellung akzeptierst du die <terms>AGB</terms> und die <privacy>Datenschutzerklärung</privacy>."
     },
     "forgotPassword": {
       "title": "Passwort zurücksetzen",
@@ -542,7 +554,9 @@
       "submit": "Link senden",
       "loading": "Senden...",
       "success": "Überprüfe deine E-Mail. Wir haben dir einen Link zum Zurücksetzen deines Passworts gesendet.",
-      "backToLogin": "Zurück zur Anmeldung"
+      "backToLogin": "Zurück zur Anmeldung",
+      "checkEmailTitle": "Prüfe deine E-Mails",
+      "sentTo": "Falls ein Konto für {email} existiert, erhältst du einen Link zum Zurücksetzen deines Passworts."
     },
     "resetPassword": {
       "title": "Neues Passwort",
@@ -551,7 +565,8 @@
       "confirmPassword": "Passwort bestätigen",
       "submit": "Passwort ändern",
       "loading": "Änderung läuft...",
-      "success": "Passwort erfolgreich aktualisiert"
+      "success": "Passwort erfolgreich aktualisiert",
+      "confirmPlaceholder": "Passwort wiederholen"
     },
     "errors": {
       "invalidCredentials": "Falsche E-Mail-Adresse oder falsches Passwort",
@@ -566,6 +581,7 @@
       "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
       "captchaFailed": "Wir konnten nicht bestätigen, dass Sie kein Roboter sind. Bitte versuchen Sie es erneut.",
       "captchaUnavailable": "Die Anti-Bot-Prüfung konnte nicht geladen werden. Deaktivieren Sie Ihren Werbeblocker für diese Seite oder laden Sie die Seite neu."
-    }
+    },
+    "emailPlaceholder": "du@restaurant.de"
   }
 }

@@ -1,0 +1,97 @@
+# Continuous integration: runs on every push and pull request.
+#
+#   checks  lint · typecheck · unit tests · i18n consistency · production build
+#   e2e     Playwright against a LOCAL Supabase started in the runner
+#           (migrations + supabase/seed.sql). The Anthropic API is replaced by
+#           a local mock, so CI never touches production or spends credits.
+#
+# No repository secrets are needed: the local Supabase keys are generated in
+# the runner and the app under test is built with them.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, i18n, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: i18n consistency (5 locales, same keys)
+        run: npm run check:i18n
+
+      - name: Production build
+        env:
+          # Placeholders: the build only needs well-formed values.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          NEXT_PUBLIC_SITE_URL: https://www.ansai.app
+          NEXT_TELEMETRY_DISABLED: 1
+        run: npm run build
+
+  e2e:
+    name: E2E (Playwright + local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Start local Supabase (migrations + seed)
+        # Only what the app uses: Postgres, Auth, PostgREST, Kong and Mailpit
+        # (password-reset emails in the open-redirect test).
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        # playwright.config.ts builds and starts the app against the local stack.
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+      - name: Stop Supabase
+        if: always()
+        run: npx supabase stop --no-backup

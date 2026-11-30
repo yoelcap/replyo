@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-client";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { useToast } from "@/lib/hooks/useToast";
+import { TranslationProvider, useTranslation } from "@/lib/i18n";
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { toast } = useToast();
 
   const [password, setPassword] = useState("");
@@ -20,11 +22,11 @@ export default function ResetPasswordPage() {
     setError(null);
 
     if (password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+      setError(t("auth.errors.weakPassword"));
       return;
     }
     if (password !== confirm) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("auth.errors.passwordsDontMatch"));
       return;
     }
 
@@ -35,19 +37,23 @@ export default function ResetPasswordPage() {
     });
 
     if (updateError) {
-      setError(updateError.message);
+      setError(
+        updateError.message.toLowerCase().includes("password")
+          ? t("auth.errors.weakPassword")
+          : t("auth.errors.unknown")
+      );
       setLoading(false);
       return;
     }
 
-    toast.success("Contraseña actualizada correctamente.");
+    toast.success(t("auth.resetPassword.success"));
     router.push("/login");
   };
 
   return (
     <AuthLayout
-      title="Nueva contraseña"
-      subtitle="Elige una contraseña segura para tu cuenta."
+      title={t("auth.resetPassword.title")}
+      subtitle={t("auth.resetPassword.subtitle")}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
@@ -55,7 +61,7 @@ export default function ResetPasswordPage() {
             htmlFor="password"
             className="block text-sm font-medium text-ink mb-2"
           >
-            Nueva contraseña
+            {t("auth.resetPassword.newPassword")}
           </label>
           <input
             id="password"
@@ -66,7 +72,7 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             minLength={8}
             className="w-full px-4 py-3 bg-cream border border-line rounded-xl text-ink placeholder:text-ink-soft focus:outline-none focus:border-forest transition-colors"
-            placeholder="Mínimo 8 caracteres"
+            placeholder={t("auth.signup.passwordHint")}
           />
         </div>
 
@@ -75,7 +81,7 @@ export default function ResetPasswordPage() {
             htmlFor="confirm"
             className="block text-sm font-medium text-ink mb-2"
           >
-            Confirmar contraseña
+            {t("auth.resetPassword.confirmPassword")}
           </label>
           <input
             id="confirm"
@@ -85,12 +91,12 @@ export default function ResetPasswordPage() {
             required
             autoComplete="new-password"
             className="w-full px-4 py-3 bg-cream border border-line rounded-xl text-ink placeholder:text-ink-soft focus:outline-none focus:border-forest transition-colors"
-            placeholder="Repite la contraseña"
+            placeholder={t("auth.resetPassword.confirmPlaceholder")}
           />
         </div>
 
         {error && (
-          <div className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
+          <div role="alert" className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
             {error}
           </div>
         )}
@@ -100,9 +106,17 @@ export default function ResetPasswordPage() {
           disabled={loading}
           className="w-full btn-primary justify-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Guardando..." : "Guardar nueva contraseña"}
+          {loading ? t("auth.resetPassword.loading") : t("auth.resetPassword.submit")}
         </button>
       </form>
     </AuthLayout>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <TranslationProvider>
+      <ResetPasswordForm />
+    </TranslationProvider>
   );
 }

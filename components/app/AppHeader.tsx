@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Menu, Globe, ChevronDown, User, Settings, LogOut } from "lucide-react";
 import { useTranslation, Locale, localeLabels } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth/useAuth";
+import { useRouter } from "next/navigation";
 
 interface AppHeaderProps {
   businessName: string;
@@ -14,6 +15,7 @@ interface AppHeaderProps {
 export function AppHeader({ businessName, onMenuClick, onLogout }: AppHeaderProps) {
   const { locale, setLocale, t } = useTranslation();
   const { user } = useAuth();
+  const router = useRouter();
   const [langOpen, setLangOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
@@ -41,7 +43,7 @@ export function AppHeader({ businessName, onMenuClick, onLogout }: AppHeaderProp
       <button
         onClick={onMenuClick}
         className="lg:hidden text-ink-soft hover:text-ink transition-colors p-1"
-        aria-label="Abrir menú"
+        aria-label={t("app.header.openMenu")}
       >
         <Menu size={20} />
       </button>
@@ -59,6 +61,9 @@ export function AppHeader({ businessName, onMenuClick, onLogout }: AppHeaderProp
               setLangOpen(!langOpen);
               setUserOpen(false);
             }}
+            aria-label={t("app.header.language")}
+            aria-expanded={langOpen}
+            data-testid="lang-switcher"
             className="flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink px-2.5 py-1.5 rounded-lg hover:bg-cream transition-colors"
           >
             <Globe size={13} />
@@ -96,6 +101,9 @@ export function AppHeader({ businessName, onMenuClick, onLogout }: AppHeaderProp
               setUserOpen(!userOpen);
               setLangOpen(false);
             }}
+            aria-label={t("app.header.account")}
+            aria-expanded={userOpen}
+            data-testid="user-menu"
             className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-cream transition-colors"
           >
             <div className="w-7 h-7 rounded-full bg-forest flex items-center justify-center text-paper text-xs font-semibold">
@@ -117,14 +125,20 @@ export function AppHeader({ businessName, onMenuClick, onLogout }: AppHeaderProp
 
               <button
                 className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-ink hover:bg-cream transition-colors"
-                onClick={() => setUserOpen(false)}
+                onClick={() => {
+                  setUserOpen(false);
+                  router.push("/settings/account");
+                }}
               >
                 <User size={13} className="text-muted" />
                 {t("app.header.profile")}
               </button>
               <button
                 className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-ink hover:bg-cream transition-colors"
-                onClick={() => setUserOpen(false)}
+                onClick={() => {
+                  setUserOpen(false);
+                  router.push("/settings/business");
+                }}
               >
                 <Settings size={13} className="text-muted" />
                 {t("app.header.settings")}

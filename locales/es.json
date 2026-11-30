@@ -242,7 +242,10 @@
     "header": {
       "profile": "Perfil",
       "settings": "Configuración",
-      "logout": "Cerrar sesión"
+      "logout": "Cerrar sesión",
+      "openMenu": "Abrir menú",
+      "language": "Idioma",
+      "account": "Cuenta"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -303,7 +306,10 @@
       "edit": "Editar",
       "reject": "Rechazar",
       "save_changes": "Guardar cambios",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "no_reply": "Todavía no hay respuesta para esta reseña.",
+      "generate": "Generar respuesta"
     },
     "insights": {
       "title": "Insights",
@@ -381,7 +387,8 @@
       "loadError": "Error al cargar las reseñas",
       "retryLoad": "Reintentar",
       "aiLimitDemo": "La demo ha alcanzado el límite diario de respuestas con IA. Vuelve mañana o crea tu propia cuenta.",
-      "aiLimitUser": "Has alcanzado el límite de generaciones con IA. Espera un poco y vuelve a intentarlo."
+      "aiLimitUser": "Has alcanzado el límite de generaciones con IA. Espera un poco y vuelve a intentarlo.",
+      "actionError": "No se ha podido guardar el cambio. Inténtalo de nuevo."
     },
     "settings": {
       "title": "Configuración",
@@ -517,7 +524,8 @@
       "noAccount": "¿No tienes cuenta?",
       "signUp": "Regístrate",
       "or": "o",
-      "continueWithGoogle": "Continuar con Google"
+      "continueWithGoogle": "Continuar con Google",
+      "redirecting": "Redirigiendo..."
     },
     "signup": {
       "title": "Crear cuenta",
@@ -533,7 +541,11 @@
       "hasAccount": "¿Ya tienes cuenta?",
       "logIn": "Inicia sesión",
       "confirmEmail": "Te hemos enviado un email a {email}. Confirma tu cuenta para continuar.",
-      "backToLogin": "Volver a inicio de sesión"
+      "backToLogin": "Volver a inicio de sesión",
+      "namePlaceholder": "María García",
+      "checkEmailTitle": "Revisa tu email",
+      "checkEmailBody": "Haz clic en el enlace del email para activar tu cuenta. Si no lo ves, revisa tu carpeta de spam.",
+      "legal": "Al crear tu cuenta aceptas los <terms>Términos</terms> y la <privacy>Política de Privacidad</privacy>."
     },
     "forgotPassword": {
       "title": "Recuperar contraseña",
@@ -542,7 +554,9 @@
       "submit": "Enviar enlace",
       "loading": "Enviando...",
       "success": "Revisa tu email. Te hemos enviado un enlace para restablecer tu contraseña.",
-      "backToLogin": "Volver a inicio de sesión"
+      "backToLogin": "Volver a inicio de sesión",
+      "checkEmailTitle": "Revisa tu email",
+      "sentTo": "Si existe una cuenta con {email}, recibirás un enlace para restablecer tu contraseña."
     },
     "resetPassword": {
       "title": "Nueva contraseña",
@@ -551,7 +565,8 @@
       "confirmPassword": "Confirmar contraseña",
       "submit": "Cambiar contraseña",
       "loading": "Cambiando...",
-      "success": "Contraseña actualizada correctamente"
+      "success": "Contraseña actualizada correctamente",
+      "confirmPlaceholder": "Repite la contraseña"
     },
     "errors": {
       "invalidCredentials": "Email o contraseña incorrectos",
@@ -566,6 +581,7 @@
       "unknown": "Algo ha salido mal. Inténtalo de nuevo.",
       "captchaFailed": "No hemos podido verificar que no eres un robot. Vuelve a intentarlo.",
       "captchaUnavailable": "No se ha podido cargar la verificación anti-bots. Desactiva el bloqueador de anuncios para este sitio o recarga la página."
-    }
+    },
+    "emailPlaceholder": "tu@restaurante.com"
   }
 }

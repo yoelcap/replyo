@@ -53,11 +53,13 @@ function LoginForm() {
       if (isCaptchaError(msg)) {
         setError(t("auth.errors.captchaFailed"));
       } else if (msg.includes("Invalid login credentials")) {
-        setError("Email o contraseña incorrectos.");
+        setError(t("auth.errors.invalidCredentials"));
       } else if (msg.includes("Email not confirmed")) {
-        setError("Confirma tu email antes de iniciar sesión.");
+        setError(t("auth.errors.emailNotConfirmed"));
+      } else if (msg.toLowerCase().includes("fetch")) {
+        setError(t("auth.errors.networkError"));
       } else {
-        setError(msg || "Ha ocurrido un error. Inténtalo de nuevo.");
+        setError(t("auth.errors.unknown"));
       }
       setLoading(false);
       return;
@@ -82,16 +84,16 @@ function LoginForm() {
 
   return (
     <AuthLayout
-      title="Bienvenido de vuelta"
-      subtitle="Inicia sesión en tu cuenta de Ansai"
+      title={t("auth.login.title")}
+      subtitle={t("auth.login.subtitle")}
       footer={
         <>
-          ¿No tienes cuenta?{" "}
+          {t("auth.login.noAccount")}{" "}
           <Link
             href="/signup"
             className="text-forest font-medium hover:text-terra transition-colors"
           >
-            Crear cuenta
+            {t("auth.login.signUp")}
           </Link>
         </>
       }
@@ -102,7 +104,7 @@ function LoginForm() {
             htmlFor="email"
             className="block text-sm font-medium text-ink mb-2"
           >
-            Email
+            {t("auth.login.email")}
           </label>
           <input
             id="email"
@@ -112,7 +114,7 @@ function LoginForm() {
             required
             autoComplete="email"
             className="w-full px-4 py-3 bg-cream border border-line rounded-xl text-ink placeholder:text-ink-soft focus:outline-none focus:border-forest transition-colors"
-            placeholder="tu@restaurante.com"
+            placeholder={t("auth.emailPlaceholder")}
           />
         </div>
 
@@ -122,13 +124,13 @@ function LoginForm() {
               htmlFor="password"
               className="block text-sm font-medium text-ink"
             >
-              Contraseña
+              {t("auth.login.password")}
             </label>
             <Link
               href="/forgot-password"
               className="text-xs text-ink-soft hover:text-terra transition-colors"
             >
-              ¿La olvidaste?
+              {t("auth.login.forgotPassword")}
             </Link>
           </div>
           <input
@@ -144,7 +146,7 @@ function LoginForm() {
         </div>
 
         {error && (
-          <div className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
+          <div role="alert" className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
             {error}
           </div>
         )}
@@ -159,12 +161,12 @@ function LoginForm() {
           disabled={loading || oauthLoading || !captcha.ready}
           className="w-full btn-primary justify-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Iniciando sesión..." : "Iniciar sesión"}
+          {loading ? t("auth.login.loading") : t("auth.login.submit")}
         </button>
 
         <div className="flex items-center gap-3">
           <div className="flex-1 h-px bg-line" />
-          <span className="text-xs text-muted">o</span>
+          <span className="text-xs text-muted">{t("auth.login.or")}</span>
           <div className="flex-1 h-px bg-line" />
         </div>
 
@@ -180,7 +182,7 @@ function LoginForm() {
             <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" fill="#FBBC05"/>
             <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" fill="#EA4335"/>
           </svg>
-          {oauthLoading ? "Redirigiendo..." : "Continuar con Google"}
+          {oauthLoading ? t("auth.login.redirecting") : t("auth.login.continueWithGoogle")}
         </button>
       </form>
 

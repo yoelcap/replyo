@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Star, RefreshCw } from "lucide-react";
+import { X, Star, RefreshCw, Sparkles } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import type { Review } from "@/lib/types";
 
@@ -52,12 +52,14 @@ export function ReviewSlideOver({
   const [isEditing, setIsEditing] = useState(false);
   const [draftText, setDraftText] = useState("");
 
+  // Re-sync the draft when another review opens AND when the reply itself
+  // changes (generated, regenerated or saved). Keying only on the id left the
+  // panel empty after "Generate reply" until it was closed and reopened.
+  const sourceText = review ? review.editedText ?? review.responseText ?? "" : "";
   useEffect(() => {
-    if (review) {
-      setDraftText(review.editedText ?? review.responseText ?? "");
-      setIsEditing(false);
-    }
-  }, [review?.id]);
+    setDraftText(sourceText);
+    setIsEditing(false);
+  }, [review?.id, sourceText]);
 
   if (!review) return null;
 
@@ -82,6 +84,7 @@ export function ReviewSlideOver({
   }
 
   const displayText = review.editedText || draftText;
+  const hasReply = Boolean(displayText.trim());
 
   return (
     <>
@@ -89,7 +92,13 @@ export function ReviewSlideOver({
       <div className="fixed inset-0 bg-ink/40 z-40" onClick={onClose} />
 
       {/* Panel */}
-      <div className="fixed top-0 right-0 h-full w-full max-w-[440px] bg-paper z-50 flex flex-col shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={review.authorName}
+        data-testid="review-panel"
+        className="fixed top-0 right-0 h-full w-full max-w-[440px] bg-paper z-50 flex flex-col shadow-2xl"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-line flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -108,6 +117,7 @@ export function ReviewSlideOver({
           </div>
           <button
             onClick={onClose}
+            aria-label={t("app.review_panel.close")}
             className="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:bg-cream hover:text-ink transition-colors"
           >
             <X size={16} />
@@ -161,6 +171,19 @@ export function ReviewSlideOver({
                   </button>
                 )}
               </div>
+            ) : !hasReply && !isEditing ? (
+              <div className="rounded-lg border border-line bg-cream/60 px-4 py-3 text-sm text-muted flex items-center justify-between gap-3">
+                <span>{t("app.review_panel.no_reply")}</span>
+                {onRetry && (
+                  <button
+                    onClick={() => onRetry(review.id)}
+                    className="flex items-center gap-1.5 text-xs font-medium text-forest border border-forest/40 rounded-lg px-2.5 py-1.5 hover:bg-forest hover:text-paper transition-all shrink-0"
+                  >
+                    <Sparkles size={12} />
+                    {t("app.review_panel.generate")}
+                  </button>
+                )}
+              </div>
             ) : isEditing ? (
               <textarea
                 value={draftText}
@@ -198,7 +221,8 @@ export function ReviewSlideOver({
           <div className="px-5 py-4 border-t border-line flex gap-2 shrink-0">
             <button
               onClick={() => onApprove(review.id)}
-              className="flex-1 px-4 py-2.5 rounded-lg bg-forest text-paper text-sm font-medium hover:bg-forest-dark transition-colors"
+              disabled={!hasReply}
+              className="flex-1 px-4 py-2.5 rounded-lg bg-forest text-paper text-sm font-medium hover:bg-forest-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t("app.review_panel.approve")}
             </button>

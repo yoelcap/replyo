@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
+import Link from "next/link";
 import { DemoButton } from "@/components/DemoButton";
 
 export function Hero() {
@@ -31,10 +32,10 @@ export function Hero() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 animate-slide-up [animation-delay:0.3s]">
-              <a href="/#cta" className="btn-primary justify-center">
+              <Link href="/#cta" className="btn-primary justify-center">
                 <span>{t("hero.cta_primary")}</span>
                 <span>→</span>
-              </a>
+              </Link>
               <DemoButton className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-ink/25 text-ink font-semibold text-sm transition-all hover:border-forest hover:text-forest" />
             </div>
 

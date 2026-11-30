@@ -242,7 +242,10 @@
     "header": {
       "profile": "Profile",
       "settings": "Settings",
-      "logout": "Log out"
+      "logout": "Log out",
+      "openMenu": "Open menu",
+      "language": "Language",
+      "account": "Account"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -303,7 +306,10 @@
       "edit": "Edit",
       "reject": "Reject",
       "save_changes": "Save changes",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "close": "Close",
+      "no_reply": "There is no reply for this review yet.",
+      "generate": "Generate reply"
     },
     "insights": {
       "title": "Insights",
@@ -381,7 +387,8 @@
       "loadError": "Error loading reviews",
       "retryLoad": "Retry",
       "aiLimitDemo": "The demo has reached its daily limit of AI replies. Come back tomorrow or create your own account.",
-      "aiLimitUser": "You have reached the AI generation limit. Please wait a moment and try again."
+      "aiLimitUser": "You have reached the AI generation limit. Please wait a moment and try again.",
+      "actionError": "The change could not be saved. Please try again."
     },
     "settings": {
       "title": "Settings",
@@ -517,7 +524,8 @@
       "noAccount": "Don't have an account?",
       "signUp": "Sign up",
       "or": "or",
-      "continueWithGoogle": "Continue with Google"
+      "continueWithGoogle": "Continue with Google",
+      "redirecting": "Redirecting..."
     },
     "signup": {
       "title": "Create account",
@@ -533,7 +541,11 @@
       "hasAccount": "Already have an account?",
       "logIn": "Sign in",
       "confirmEmail": "We've sent an email to {email}. Please confirm your account to continue.",
-      "backToLogin": "Back to sign in"
+      "backToLogin": "Back to sign in",
+      "namePlaceholder": "Jane Smith",
+      "checkEmailTitle": "Check your email",
+      "checkEmailBody": "Click the link in the email to activate your account. If you can't find it, check your spam folder.",
+      "legal": "By creating an account you accept the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>."
     },
     "forgotPassword": {
       "title": "Reset password",
@@ -542,7 +554,9 @@
       "submit": "Send link",
       "loading": "Sending...",
       "success": "Check your email. We've sent you a link to reset your password.",
-      "backToLogin": "Back to sign in"
+      "backToLogin": "Back to sign in",
+      "checkEmailTitle": "Check your email",
+      "sentTo": "If an account exists for {email}, you'll receive a link to reset your password."
     },
     "resetPassword": {
       "title": "New password",
@@ -551,7 +565,8 @@
       "confirmPassword": "Confirm password",
       "submit": "Change password",
       "loading": "Changing...",
-      "success": "Password updated successfully"
+      "success": "Password updated successfully",
+      "confirmPlaceholder": "Repeat the password"
     },
     "errors": {
       "invalidCredentials": "Incorrect email or password",
@@ -566,6 +581,7 @@
       "unknown": "Something went wrong. Please try again.",
       "captchaFailed": "We couldn't verify that you're not a robot. Please try again.",
       "captchaUnavailable": "The anti-bot check could not load. Disable your ad blocker for this site or reload the page."
-    }
+    },
+    "emailPlaceholder": "you@restaurant.com"
   }
 }

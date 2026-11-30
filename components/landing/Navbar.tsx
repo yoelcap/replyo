@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslation, localeLabels, localeFullLabels, type Locale } from "@/lib/i18n";
 import { DemoButton } from "@/components/DemoButton";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,7 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  const LangDropdown = () => (
+  const renderLangDropdown = () => (
     <div className="absolute top-full right-0 mt-2 bg-paper border border-line rounded-xl p-1.5 min-w-[150px] shadow-[0_10px_40px_rgba(20,40,33,0.12)] z-50">
       {(Object.keys(localeFullLabels) as Locale[]).map((l) => (
         <button
@@ -59,7 +60,7 @@ export function Navbar() {
       )}
     >
       <div className="container-x flex items-center justify-between gap-6">
-        <a href="/" className="flex flex-col leading-none">
+        <Link href="/" className="flex flex-col leading-none">
           <div className="flex items-center gap-2 font-serif text-[28px] font-semibold tracking-tight text-forest">
             Ansai
             <span className="w-2 h-2 rounded-full bg-terra animate-pulse-slow" />
@@ -67,7 +68,7 @@ export function Navbar() {
           <span className="hidden md:block text-[11px] text-muted tracking-wide mt-0.5 font-sans font-normal">
             {t("nav.tagline")}
           </span>
-        </a>
+        </Link>
 
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-8">
@@ -92,18 +93,18 @@ export function Navbar() {
               <span>{localeLabels[locale]}</span>
               <span className="text-[10px]">▼</span>
             </button>
-            {langOpen && <LangDropdown />}
+            {langOpen && renderLangDropdown()}
           </div>
 
-          <a href="/login" className="btn-ghost">
+          <Link href="/login" className="btn-ghost">
             {t("nav.login")}
-          </a>
+          </Link>
 
           <DemoButton className="px-4 py-2 rounded-full border border-line text-sm font-medium text-ink hover:border-forest hover:text-forest transition-colors" />
 
-          <a href="/signup" className="btn-primary">
+          <Link href="/signup" className="btn-primary">
             {t("nav.signup")}
-          </a>
+          </Link>
         </div>
 
         {/* Mobile: language + login + CTA */}
@@ -115,19 +116,19 @@ export function Navbar() {
             >
               {localeLabels[locale]}
             </button>
-            {langOpen && <LangDropdown />}
+            {langOpen && renderLangDropdown()}
           </div>
 
-          <a
+          <Link
             href="/login"
             className="text-xs font-medium text-ink-soft hover:text-terra transition-colors px-1"
           >
             {t("nav.login")}
-          </a>
+          </Link>
 
-          <a href="/signup" className="btn-primary !px-4 !py-2 text-xs">
+          <Link href="/signup" className="btn-primary !px-4 !py-2 text-xs">
             {t("nav.signup")}
-          </a>
+          </Link>
         </div>
       </div>
     </nav>

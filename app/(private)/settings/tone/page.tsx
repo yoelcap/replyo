@@ -186,14 +186,14 @@ export default function TonePage() {
       .select("*")
       .eq("business_id", business.id)
       .maybeSingle()
-      .then(({ data, error }: { data: any; error: any }) => {
+      .then(({ data, error }: { data: Record<string, unknown> | null; error: unknown }) => {
         if (error) toast.error(t("app.settings.loadError"));
         if (data) {
           const loaded: FormState = {
-            formality: fromFormalityDB(data.formality),
+            formality: fromFormalityDB(data.formality as string),
             length: (data.response_length as Length) ?? "medium",
-            language: data.response_language ?? "auto",
-            signature: data.signature ?? "",
+            language: (data.response_language as string) ?? "auto",
+            signature: (data.signature as string) ?? "",
             forbidden: (data.forbidden_phrases as string[] | null)?.join("\n") ?? "",
             favorites: (data.favorite_phrases as string[] | null)?.join("\n") ?? "",
           };

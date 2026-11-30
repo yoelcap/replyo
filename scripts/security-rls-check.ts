@@ -40,6 +40,23 @@ function check(label: string, ok: boolean, detail = "") {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? `  (${detail})` : ""}`);
 }
 
+/**
+ * A PostgREST result counts as "denied" only for an authorization outcome:
+ * an error (RLS / grant violation) or zero rows. A 5xx or a schema-cache
+ * error means the database did not answer, which must FAIL the check instead
+ * of passing it as if access had been refused.
+ */
+interface Res { error: { message: string; code?: string } | null; data: unknown[] | null; status: number }
+function infraError(r: Res): boolean {
+  return r.status === 0 || r.status >= 500 || r.error?.code === "PGRST002";
+}
+function denied(r: Res): boolean {
+  return !infraError(r) && (!!r.error || (r.data?.length ?? 0) === 0);
+}
+function rejected(r: Res): boolean {
+  return !infraError(r) && !!r.error;
+}
+
 /** Signs in as `email` without a password or CAPTCHA (admin magic-link token). */
 async function sessionFor(email: string): Promise<SupabaseClient> {
   const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
@@ -103,13 +120,13 @@ async function crossTenantChecks(a: SupabaseClient, b: Tenant) {
   console.log("\n— A against B's data —");
   for (const t of targets(b)) {
     const sel = await a.from(t.table).select("*").eq(t.col, t.val);
-    check(`${t.table}: A cannot read B`, !!sel.error || sel.data?.length === 0, sel.error?.message ?? `${sel.data?.length} rows`);
+    check(`${t.table}: A cannot read B`, denied(sel as Res), sel.error?.message ?? `${sel.data?.length} rows`);
 
     const upd = await a.from(t.table).update(t.update).eq(t.col, t.val).select();
-    check(`${t.table}: A cannot update B`, !!upd.error || upd.data?.length === 0, upd.error?.message ?? `${upd.data?.length} rows`);
+    check(`${t.table}: A cannot update B`, denied(upd as Res), upd.error?.message ?? `${upd.data?.length} rows`);
 
     const del = await a.from(t.table).delete().eq(t.col, t.val).select();
-    check(`${t.table}: A cannot delete B`, !!del.error || del.data?.length === 0, del.error?.message ?? `${del.data?.length} rows`);
+    check(`${t.table}: A cannot delete B`, denied(del as Res), del.error?.message ?? `${del.data?.length} rows`);
   }
 
   // Inserts that point at B's business / review must be rejected.
@@ -123,20 +140,20 @@ async function crossTenantChecks(a: SupabaseClient, b: Tenant) {
   ];
   for (const [table, row] of inserts) {
     const ins = await a.from(table).insert(row).select();
-    check(`${table}: A cannot insert into B`, !!ins.error, ins.error?.message ?? "INSERTED");
+    check(`${table}: A cannot insert into B`, rejected(ins as Res), ins.error?.message ?? "INSERTED");
   }
 
   // Moving A's own review into B's business must be rejected (WITH CHECK).
   const { data: aReview } = await a.from("reviews").select("id").limit(1).single();
   const move = await a.from("reviews").update({ business_id: b.businessId }).eq("id", aReview!.id).select();
-  check("reviews: A cannot move its own row into B", !!move.error, move.error?.message ?? "MOVED");
+  check("reviews: A cannot move its own row into B", rejected(move as Res), move.error?.message ?? "MOVED");
 
   // Server-only functions.
   for (const fn of ["reset_demo_data", "claim_ai_generation", "handle_new_user"]) {
     const args = fn === "reset_demo_data" ? { p_business_id: b.businessId }
       : fn === "claim_ai_generation" ? { p_user_id: b.userId, p_business_id: b.businessId } : {};
     const rpc = await a.rpc(fn, args);
-    check(`rpc ${fn}: denied to users`, !!rpc.error, rpc.error?.message ?? "ALLOWED");
+    check(`rpc ${fn}: denied to users`, rejected(rpc as Res), rpc.error?.message ?? "ALLOWED");
   }
 
   // integrations: `select *` is denied by the column grants, which would hide
@@ -148,7 +165,7 @@ async function crossTenantChecks(a: SupabaseClient, b: Tenant) {
 
   // OAuth tokens are not readable even for the owner.
   const own = await a.from("integrations").select("access_token");
-  check("integrations.access_token: hidden from its own owner", !!own.error, own.error?.message ?? "READABLE");
+  check("integrations.access_token: hidden from its own owner", rejected(own as Res), own.error?.message ?? "READABLE");
 }
 
 async function anonChecks(b: Tenant) {
@@ -156,10 +173,10 @@ async function anonChecks(b: Tenant) {
   const anon = createClient(url, anonKey, opts);
   for (const t of targets(b)) {
     const sel = await anon.from(t.table).select("*").eq(t.col, t.val);
-    check(`${t.table}: anon cannot read`, !!sel.error || sel.data?.length === 0, sel.error?.message ?? `${sel.data?.length} rows`);
+    check(`${t.table}: anon cannot read`, denied(sel as Res), sel.error?.message ?? `${sel.data?.length} rows`);
   }
   const ins = await anon.from("reviews").insert({ business_id: b.businessId, customer_name: "x", rating: 1, text: "anon" });
-  check("reviews: anon cannot insert", !!ins.error, ins.error?.message ?? "INSERTED");
+  check("reviews: anon cannot insert", rejected(ins as Res), ins.error?.message ?? "INSERTED");
 }
 
 async function demoChecks() {
@@ -170,13 +187,13 @@ async function demoChecks() {
   const demo = await sessionFor(owner.user!.email!);
 
   const rename = await demo.from("businesses").update({ name: "Offensive" }).eq("id", biz.id).select();
-  check("demo cannot rename its business", !!rename.error || rename.data?.length === 0);
+  check("demo cannot rename its business", denied(rename as Res));
   const tone = await demo.from("tone_configs").update({ signature: "Offensive" }).eq("business_id", biz.id).select();
-  check("demo cannot change the tone config", !!tone.error || tone.data?.length === 0);
+  check("demo cannot change the tone config", denied(tone as Res));
   const prof = await demo.from("profiles").update({ full_name: "Offensive" }).eq("id", biz.user_id).select();
-  check("demo cannot change its profile", !!prof.error || prof.data?.length === 0);
+  check("demo cannot change its profile", denied(prof as Res));
   const team = await demo.from("team_members").insert({ business_id: biz.id, email: "x@example.com" });
-  check("demo cannot add team members", !!team.error);
+  check("demo cannot add team members", rejected(team as Res));
   const reviews = await demo.from("reviews").select("id").eq("business_id", biz.id).limit(1);
   check("demo can still read its reviews", !reviews.error && (reviews.data?.length ?? 0) > 0);
   const { data: after } = await admin.from("businesses").select("name").eq("id", biz.id).single();

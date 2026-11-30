@@ -242,7 +242,10 @@
     "header": {
       "profile": "Profil",
       "settings": "Paramètres",
-      "logout": "Se déconnecter"
+      "logout": "Se déconnecter",
+      "openMenu": "Ouvrir le menu",
+      "language": "Langue",
+      "account": "Compte"
     },
     "dashboard": {
       "title": "Tableau de bord",
@@ -303,7 +306,10 @@
       "edit": "Modifier",
       "reject": "Rejeter",
       "save_changes": "Enregistrer les modifications",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "no_reply": "Il n'y a pas encore de réponse à cet avis.",
+      "generate": "Générer une réponse"
     },
     "insights": {
       "title": "Insights",
@@ -381,7 +387,8 @@
       "loadError": "Erreur lors du chargement des avis",
       "retryLoad": "Réessayer",
       "aiLimitDemo": "La démo a atteint sa limite quotidienne de réponses IA. Revenez demain ou créez votre propre compte.",
-      "aiLimitUser": "Vous avez atteint la limite de générations IA. Patientez un instant puis réessayez."
+      "aiLimitUser": "Vous avez atteint la limite de générations IA. Patientez un instant puis réessayez.",
+      "actionError": "La modification n'a pas pu être enregistrée. Réessayez."
     },
     "settings": {
       "title": "Paramètres",
@@ -517,7 +524,8 @@
       "noAccount": "Pas encore de compte ?",
       "signUp": "S'inscrire",
       "or": "ou",
-      "continueWithGoogle": "Continuer avec Google"
+      "continueWithGoogle": "Continuer avec Google",
+      "redirecting": "Redirection..."
     },
     "signup": {
       "title": "Créer un compte",
@@ -533,7 +541,11 @@
       "hasAccount": "Déjà un compte ?",
       "logIn": "Se connecter",
       "confirmEmail": "Nous vous avons envoyé un e-mail à {email}. Confirmez votre compte pour continuer.",
-      "backToLogin": "Retour à la connexion"
+      "backToLogin": "Retour à la connexion",
+      "namePlaceholder": "Marie Dubois",
+      "checkEmailTitle": "Vérifiez vos e-mails",
+      "checkEmailBody": "Cliquez sur le lien de l'e-mail pour activer votre compte. Si vous ne le voyez pas, vérifiez vos spams.",
+      "legal": "En créant un compte, vous acceptez les <terms>Conditions</terms> et la <privacy>Politique de confidentialité</privacy>."
     },
     "forgotPassword": {
       "title": "Récupérer le mot de passe",
@@ -542,7 +554,9 @@
       "submit": "Envoyer le lien",
       "loading": "Envoi en cours...",
       "success": "Vérifiez votre e-mail. Nous vous avons envoyé un lien pour réinitialiser votre mot de passe.",
-      "backToLogin": "Retour à la connexion"
+      "backToLogin": "Retour à la connexion",
+      "checkEmailTitle": "Vérifiez vos e-mails",
+      "sentTo": "Si un compte existe pour {email}, vous recevrez un lien pour réinitialiser votre mot de passe."
     },
     "resetPassword": {
       "title": "Nouveau mot de passe",
@@ -551,7 +565,8 @@
       "confirmPassword": "Confirmer le mot de passe",
       "submit": "Changer le mot de passe",
       "loading": "Changement en cours...",
-      "success": "Mot de passe mis à jour avec succès"
+      "success": "Mot de passe mis à jour avec succès",
+      "confirmPlaceholder": "Répétez le mot de passe"
     },
     "errors": {
       "invalidCredentials": "E-mail ou mot de passe incorrect",
@@ -566,6 +581,7 @@
       "unknown": "Une erreur s'est produite. Veuillez réessayer.",
       "captchaFailed": "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Réessayez.",
       "captchaUnavailable": "La vérification anti-robots n'a pas pu se charger. Désactivez votre bloqueur de publicités pour ce site ou rechargez la page."
-    }
+    },
+    "emailPlaceholder": "vous@restaurant.be"
   }
 }

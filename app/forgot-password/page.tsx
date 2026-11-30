@@ -29,7 +29,7 @@ function ForgotPasswordForm() {
 
     if (resetError) {
       setError(
-        isCaptchaError(resetError.message) ? t("auth.errors.captchaFailed") : resetError.message
+        isCaptchaError(resetError.message) ? t("auth.errors.captchaFailed") : t("auth.errors.unknown")
       );
       setLoading(false);
       return;
@@ -42,14 +42,14 @@ function ForgotPasswordForm() {
   if (success) {
     return (
       <AuthLayout
-        title="Revisa tu email"
-        subtitle={`Si existe una cuenta con ${email}, recibirás un enlace para restablecer tu contraseña.`}
+        title={t("auth.forgotPassword.checkEmailTitle")}
+        subtitle={t("auth.forgotPassword.sentTo").replace("{email}", email)}
       >
         <Link
           href="/login"
           className="block text-center text-sm text-forest font-medium hover:text-terra transition-colors"
         >
-          Volver a iniciar sesión
+          {t("auth.forgotPassword.backToLogin")}
         </Link>
       </AuthLayout>
     );
@@ -57,18 +57,18 @@ function ForgotPasswordForm() {
 
   return (
     <AuthLayout
-      title="Recuperar contraseña"
-      subtitle="Te enviaremos un enlace para crear una nueva."
+      title={t("auth.forgotPassword.title")}
+      subtitle={t("auth.forgotPassword.subtitle")}
       footer={
         <Link href="/login" className="text-forest font-medium hover:text-terra transition-colors">
-          ← Volver a iniciar sesión
+          ← {t("auth.forgotPassword.backToLogin")}
         </Link>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-ink mb-2">
-            Email
+            {t("auth.forgotPassword.email")}
           </label>
           <input
             id="email"
@@ -78,12 +78,12 @@ function ForgotPasswordForm() {
             required
             autoComplete="email"
             className="w-full px-4 py-3 bg-cream border border-line rounded-xl text-ink placeholder:text-ink-soft focus:outline-none focus:border-forest transition-colors"
-            placeholder="tu@restaurante.com"
+            placeholder={t("auth.emailPlaceholder")}
           />
         </div>
 
         {error && (
-          <div className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
+          <div role="alert" className="px-4 py-3 bg-terra/10 border border-terra/20 rounded-xl text-sm text-terra">
             {error}
           </div>
         )}
@@ -98,7 +98,7 @@ function ForgotPasswordForm() {
           disabled={loading || !captcha.ready}
           className="w-full btn-primary justify-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Enviando..." : "Enviar enlace"}
+          {loading ? t("auth.forgotPassword.loading") : t("auth.forgotPassword.submit")}
         </button>
       </form>
     </AuthLayout>

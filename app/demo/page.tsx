@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MessageSquare, BarChart3, SlidersHorizontal } from "lucide-react";
 import { TranslationProvider, useTranslation } from "@/lib/i18n";
@@ -19,16 +20,16 @@ function DemoContent() {
   return (
     <div className="min-h-screen bg-cream">
       <header className="container-x py-6 flex items-center justify-between">
-        <a
+        <Link
           href="/"
           className="font-serif text-[26px] font-semibold tracking-tight text-forest flex items-center gap-2"
         >
           Ansai
           <span className="w-2 h-2 rounded-full bg-terra animate-pulse-slow" />
-        </a>
-        <a href="/" className="text-sm font-medium text-muted hover:text-terra transition-colors">
+        </Link>
+        <Link href="/" className="text-sm font-medium text-muted hover:text-terra transition-colors">
           {t("demo_page.back")}
-        </a>
+        </Link>
       </header>
 
       <main className="container-x pt-10 pb-20">

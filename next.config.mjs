@@ -1,4 +1,7 @@
 const isDev = process.env.NODE_ENV !== "production";
+// HTTPS-only directives are skipped when the site itself is served over plain
+// HTTP (local E2E runs of the production build on http://localhost).
+const isHttps = !isDev && !process.env.NEXT_PUBLIC_SITE_URL?.startsWith("http://");
 
 // Supabase origin (REST, Auth and Realtime websockets).
 let supabaseOrigin = "https://*.supabase.co";
@@ -32,7 +35,7 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ...(isHttps ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
@@ -44,8 +47,10 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
   },
-  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  ...(isHttps
+    ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]
+    : []),
 ];
 
 /** @type {import('next').NextConfig} */

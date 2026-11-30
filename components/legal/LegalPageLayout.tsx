@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
+import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/constants";
 import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/landing/Footer";
@@ -57,9 +58,9 @@ export function LegalPageLayout({ page, sections }: LegalPageLayoutProps) {
 
             {/* Mini legal nav */}
             <div className="mt-16 pt-8 border-t border-line flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-              <a href="/" className="hover:text-terra transition-colors">
+              <Link href="/" className="hover:text-terra transition-colors">
                 ← Ansai
-              </a>
+              </Link>
               <a href={oppositeHref} className="hover:text-terra transition-colors">
                 {t(oppositeLabelKey)}
               </a>

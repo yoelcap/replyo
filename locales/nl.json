@@ -242,7 +242,10 @@
     "header": {
       "profile": "Profiel",
       "settings": "Instellingen",
-      "logout": "Uitloggen"
+      "logout": "Uitloggen",
+      "openMenu": "Menu openen",
+      "language": "Taal",
+      "account": "Account"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -303,7 +306,10 @@
       "edit": "Bewerken",
       "reject": "Afwijzen",
       "save_changes": "Wijzigingen opslaan",
-      "cancel": "Annuleren"
+      "cancel": "Annuleren",
+      "close": "Sluiten",
+      "no_reply": "Er is nog geen antwoord op deze review.",
+      "generate": "Antwoord genereren"
     },
     "insights": {
       "title": "Inzichten",
@@ -381,7 +387,8 @@
       "loadError": "Fout bij het laden van beoordelingen",
       "retryLoad": "Opnieuw proberen",
       "aiLimitDemo": "De demo heeft de dagelijkse limiet voor AI-antwoorden bereikt. Kom morgen terug of maak je eigen account aan.",
-      "aiLimitUser": "Je hebt de limiet voor AI-generaties bereikt. Wacht even en probeer het opnieuw."
+      "aiLimitUser": "Je hebt de limiet voor AI-generaties bereikt. Wacht even en probeer het opnieuw.",
+      "actionError": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw."
     },
     "settings": {
       "title": "Instellingen",
@@ -517,7 +524,8 @@
       "noAccount": "Nog geen account?",
       "signUp": "Registreren",
       "or": "of",
-      "continueWithGoogle": "Doorgaan met Google"
+      "continueWithGoogle": "Doorgaan met Google",
+      "redirecting": "Doorsturen..."
     },
     "signup": {
       "title": "Account aanmaken",
@@ -533,7 +541,11 @@
       "hasAccount": "Al een account?",
       "logIn": "Inloggen",
       "confirmEmail": "We hebben een e-mail gestuurd naar {email}. Bevestig je account om door te gaan.",
-      "backToLogin": "Terug naar inloggen"
+      "backToLogin": "Terug naar inloggen",
+      "namePlaceholder": "Sofie Peeters",
+      "checkEmailTitle": "Controleer je e-mail",
+      "checkEmailBody": "Klik op de link in de e-mail om je account te activeren. Zie je hem niet? Kijk dan in je spammap.",
+      "legal": "Door een account aan te maken ga je akkoord met de <terms>Voorwaarden</terms> en het <privacy>Privacybeleid</privacy>."
     },
     "forgotPassword": {
       "title": "Wachtwoord herstellen",
@@ -542,7 +554,9 @@
       "submit": "Link versturen",
       "loading": "Versturen...",
       "success": "Controleer je e-mail. We hebben je een link gestuurd om je wachtwoord opnieuw in te stellen.",
-      "backToLogin": "Terug naar inloggen"
+      "backToLogin": "Terug naar inloggen",
+      "checkEmailTitle": "Controleer je e-mail",
+      "sentTo": "Als er een account bestaat voor {email}, ontvang je een link om je wachtwoord te herstellen."
     },
     "resetPassword": {
       "title": "Nieuw wachtwoord",
@@ -551,7 +565,8 @@
       "confirmPassword": "Wachtwoord bevestigen",
       "submit": "Wachtwoord wijzigen",
       "loading": "Wijzigen...",
-      "success": "Wachtwoord succesvol bijgewerkt"
+      "success": "Wachtwoord succesvol bijgewerkt",
+      "confirmPlaceholder": "Herhaal het wachtwoord"
     },
     "errors": {
       "invalidCredentials": "Onjuist e-mailadres of wachtwoord",
@@ -566,6 +581,7 @@
       "unknown": "Er is iets misgegaan. Probeer het opnieuw.",
       "captchaFailed": "We konden niet bevestigen dat je geen robot bent. Probeer het opnieuw.",
       "captchaUnavailable": "De anti-botcontrole kon niet worden geladen. Schakel je adblocker uit voor deze site of herlaad de pagina."
-    }
+    },
+    "emailPlaceholder": "jij@restaurant.be"
   }
 }
