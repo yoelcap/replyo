@@ -388,7 +388,8 @@
       "retryLoad": "Retry",
       "aiLimitDemo": "The demo has reached its daily limit of AI replies. Come back tomorrow or create your own account.",
       "aiLimitUser": "You have reached the AI generation limit. Please wait a moment and try again.",
-      "actionError": "The change could not be saved. Please try again."
+      "actionError": "The change could not be saved. Please try again.",
+      "aiLimitGlobal": "Ansai has reached its daily limit of AI replies. Please try again tomorrow."
     },
     "settings": {
       "title": "Settings",

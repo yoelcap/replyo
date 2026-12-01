@@ -388,7 +388,8 @@
       "retryLoad": "Réessayer",
       "aiLimitDemo": "La démo a atteint sa limite quotidienne de réponses IA. Revenez demain ou créez votre propre compte.",
       "aiLimitUser": "Vous avez atteint la limite de générations IA. Patientez un instant puis réessayez.",
-      "actionError": "La modification n'a pas pu être enregistrée. Réessayez."
+      "actionError": "La modification n'a pas pu être enregistrée. Réessayez.",
+      "aiLimitGlobal": "Ansai a atteint sa limite quotidienne de réponses IA. Réessayez demain."
     },
     "settings": {
       "title": "Paramètres",

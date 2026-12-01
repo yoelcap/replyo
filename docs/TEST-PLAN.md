@@ -10,7 +10,7 @@ each layer, and the real bugs the tests were written for.
 | Static checks | ESLint, `tsc` | whole repo | ✅ | type errors, React/Next pitfalls |
 | i18n consistency | `scripts/check-i18n.mjs` | 521 keys × 5 locales | ✅ | missing/extra keys, empty strings, mismatched `{placeholders}`, keys used in code but missing in `es.json` |
 | Unit | Vitest | 61 tests | ✅ | pure logic: KPI/alert/insight rules, open-redirect guard, CSRF check, prompt building and injection defences, rich-text rendering |
-| End-to-end | Playwright + local Supabase | 33 tests | ✅ | real user flows through the production build, real Postgres/RLS/Auth |
+| End-to-end | Playwright + local Supabase | 36 tests | ✅ | real user flows through the production build, real Postgres/RLS/Auth |
 | RLS audit | `scripts/security-rls-check.ts` | 52 checks | ❌ manual | cross-tenant isolation on every table, anon access, demo write lock |
 | Prompt-injection eval | `scripts/eval-prompt-injection.ts` | 6 attacks | ❌ manual (costs credits) | the model does not follow instructions hidden in reviews |
 
@@ -53,6 +53,7 @@ branch of every rule.
 | Demo read-only | `demo-readonly.spec.ts` | business, tone and account settings disabled in the UI; the same updates sent straight to PostgREST with the demo session are rejected by RLS / column grants and the data is unchanged |
 | Dashboard / Insights | `dashboard.spec.ts` | new account empty states; KPIs and alerts computed from the account's reviews (incl. response time); Insights lists real 1-2★ reviews; 375 px viewport has no horizontal scroll and the mobile menu opens |
 | i18n | `i18n.spec.ts` | switching ES → EN → NL changes the UI and `<html lang>`, and survives a reload |
+| AI cost controls | `ai-limits.spec.ts` | the demo uses the small model even for 1★; `claim_ai_generation` enforces the global daily cap for non-demo accounts only; the UI message for that cap |
 | DB constraints | `db-constraints.spec.ts` | `responses.model_used` rejects non-Claude ids, accepts Claude ids and NULL |
 
 ### Unit (`tests/unit/`)
@@ -95,7 +96,7 @@ npm run check:i18n
 # End-to-end (needs Docker)
 npx supabase start          # local stack: migrations + supabase/seed.sql
 npx playwright install chromium
-npm run test:e2e            # builds the app against the local stack and runs 33 tests
+npm run test:e2e            # builds the app against the local stack and runs 36 tests
 npx playwright show-report  # HTML report, traces and videos of failures
 E2E_DEV=1 npm run test:e2e  # faster iteration with `next dev` (less faithful)
 
@@ -133,6 +134,8 @@ now guards it.
 | 11 | Account menu "Profile" / "Settings" did nothing; `<html lang>` stayed `es` | click handlers only closed the menu; lang never updated | navigate; sync `lang` on locale change | `auth.spec.ts`, `i18n.spec.ts` |
 | 12 | `npm run test:rls` reported PASS while the database was down | any error, including HTTP 503 "schema cache", counted as "access denied" | 5xx / `PGRST002` now fail the check | manual run (the script is the test) |
 | 13 | `npm run lint` failed: "next lint" does not exist | Next 16 removed `next lint`; the repo had no ESLint config at all | flat `eslint.config.mjs`; fixed the errors it surfaced (internal `<a>` links causing full reloads, a component re-created on every render, an `any`) | CI *checks* job |
+| 14 | The landing "request beta access" form said "you're on the list" but nobody ever received the email | it only wrote to the visitor's own `localStorage` | continue to `/signup` with the email pre-filled | `landing-demo.spec.ts` |
+| 15 | Login occasionally stayed on "Signing in…" | `router.push()` immediately followed by `router.refresh()`; the refresh could win the race | full navigation to the validated destination | every E2E login (seen intermittently before the fix) |
 
 ## 7. Known issues and limitations
 

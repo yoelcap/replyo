@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     // 2. Explicit ownership check, not only RLS (defence in depth).
     const { data: business, error: businessError } = await supabase
       .from("businesses")
-      .select("id, user_id, name, type")
+      .select("id, user_id, name, type, is_demo")
       .eq("id", review.business_id)
       .maybeSingle();
     if (businessError) throw businessError;
@@ -113,7 +113,9 @@ export async function POST(req: NextRequest) {
         p_business_id: business.id,
         p_demo_daily_limit: demoDailyAiLimit(),
         p_user_minute_limit: intEnv("AI_USER_MINUTE_LIMIT", 5),
-        p_user_daily_limit: intEnv("AI_USER_DAILY_LIMIT", 100),
+        p_user_daily_limit: intEnv("AI_USER_DAILY_LIMIT", 30),
+        // All non-demo accounts combined: caps the worst-case daily spend.
+        p_global_daily_limit: intEnv("AI_GLOBAL_DAILY_LIMIT", 200),
       }
     );
     if (claimError) {
@@ -149,7 +151,9 @@ export async function POST(req: NextRequest) {
         favoritePhrases: tone.favorite_phrases,
       },
     });
-    const modelUsed = needsComplexModel(review) ? MODEL_COMPLEX : MODEL_SIMPLE;
+    // The public demo always uses the small model: anyone can trigger it, and
+    // it only needs to show the flow, not the best possible reply.
+    const modelUsed = !business.is_demo && needsComplexModel(review) ? MODEL_COMPLEX : MODEL_SIMPLE;
 
     // 5. Anthropic, with one retry.
     let result: Awaited<ReturnType<typeof callAnthropic>>;

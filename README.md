@@ -31,7 +31,7 @@ needed.
 - **Insights by period** (7 days to 1 year): rating evolution, star and
   language distribution, response rate and critical reviews.
 - **5 interface languages:** Spanish, English, Dutch, French, German.
-- **One-click public demo**, read-only for settings and reset automatically.
+- **One-click public demo**, read-only for settings and reset every night.
 - Email/password and Google sign-in, password reset, onboarding.
 
 ## Stack
@@ -81,7 +81,10 @@ flowchart LR
 - **AI quotas with a ledger and an advisory lock.** Each generation claims a
   row in `ai_generations` through `claim_ai_generation()` *before* Anthropic
   is called, so a blocked request costs nothing. The function checks per-user
-  per-minute and per-day limits and a shared daily limit for the demo.
+  per-minute and per-day limits (30 a day by default), a shared daily limit
+  for the demo, and a global daily cap across all accounts, so signing up
+  many accounts cannot multiply the spend. The demo always uses the small
+  model.
   `pg_advisory_xact_lock` serialises concurrent claims for the same scope, so
   two parallel requests cannot both slip under the limit. If the check fails,
   the route returns 503 and no credits are spent.
@@ -103,7 +106,7 @@ flowchart LR
   language, if placeholders differ, or if the code uses a key that does not
   exist.
 - **Keepalive and demo reset.** GitHub Actions runs a tiny query every 3 days
-  so the free Supabase project is never paused. A scheduled job restores the
+  so the free Supabase project is never paused. A nightly job restores the
   demo (40 reviews with dates relative to *now*, tone settings and
   credentials) through a SQL function that refuses to touch any business not
   flagged as the demo.
@@ -115,7 +118,7 @@ Full security review: [docs/SECURITY.md](docs/SECURITY.md).
 | Layer | What it covers |
 |---|---|
 | **Unit** (Vitest, 61 tests) | alert and KPI rules, insights maths, open-redirect guard, CSRF check, prompt construction and injection defences |
-| **E2E** (Playwright, 33 tests) | demo login, auth and translated errors, redirects and open-redirect attempts (including a real PKCE code), review workflow, AI replies with Anthropic mocked over HTTP (model choice and 429 quota path), demo read-only in the UI **and** against RLS, language switch, mobile viewport |
+| **E2E** (Playwright, 36 tests) | demo login, auth and translated errors, redirects and open-redirect attempts (including a real PKCE code), review workflow, AI replies with Anthropic mocked over HTTP (model choice and 429 quota path), demo read-only in the UI **and** against RLS, language switch, mobile viewport |
 | **Static** | ESLint, TypeScript, i18n key consistency across 5 locales |
 | **Security scripts** | cross-tenant RLS audit (52 checks), prompt-injection eval |
 

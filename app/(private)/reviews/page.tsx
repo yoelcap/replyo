@@ -63,7 +63,9 @@ function mapRow(row: any, locale: string): ReviewWithResponse {
 async function generationErrorKey(res: Response): Promise<string> {
   if (res.status !== 429) return "app.reviews.generationError";
   const body = (await res.json().catch(() => ({}))) as { code?: string };
-  return body.code === "demo_daily_limit" ? "app.reviews.aiLimitDemo" : "app.reviews.aiLimitUser";
+  if (body.code === "demo_daily_limit") return "app.reviews.aiLimitDemo";
+  if (body.code === "global_daily_limit") return "app.reviews.aiLimitGlobal";
+  return "app.reviews.aiLimitUser";
 }
 
 function todayISO(): string {

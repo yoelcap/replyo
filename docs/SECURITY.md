@@ -25,7 +25,7 @@ Severity follows impact × likelihood for this app: a public demo, small user ba
 | S-15 | Auth endpoints rely on Supabase's built-in rate limits | Low | Config documented |
 | S-16 | `/api/demo/login` has no rate limit | Low | Open (mitigation listed) |
 | S-17 | Leaked-password protection disabled in Supabase Auth | Low | Dashboard toggle pending |
-| S-18 | Demo visitors can still add offensive *manual reviews* (allowed by design) | Low | Open: recommend a daily reset |
+| S-18 | Demo visitors can still add offensive *manual reviews* (allowed by design) | Low | Mitigated: daily reset |
 | S-19 | `.npmrc` `legacy-peer-deps=true` hides missing peer dependencies | Low | Open (noted) |
 | S-20 | SQL injection | Info | None found |
 | S-21 | XSS | Info | None found |
@@ -38,7 +38,7 @@ Severity follows impact × likelihood for this app: a public demo, small user ba
 ## Findings
 
 ### S-01 · Demo account could deface shared settings — High
-**What:** `/api/demo/login` signs every visitor into the same account. RLS let that account update its own `businesses`, `tone_configs`, `profiles` and `team_members` rows, so a visitor could set the business name to something offensive and the next visitor, typically a recruiter, would see it until the weekly reset.
+**What:** `/api/demo/login` signs every visitor into the same account. RLS let that account update its own `businesses`, `tone_configs`, `profiles` and `team_members` rows, so a visitor could set the business name to something offensive and the next visitor, typically a recruiter, would see it until the next reset.
 **How verified:** in production through the REST API as the demo user: `update businesses set name='Renamed by visitor'` returned the updated row (2026-10-30, before the fix).
 **Fix:** migration `0006_security.sql`. New helpers `private.is_demo_user()` and `private.writable_business_ids()` (SECURITY DEFINER, fixed `search_path`, not exposed as RPC). Insert/update policies on `profiles`, `businesses`, `tone_configs` and `team_members` exclude the demo account; reviews and responses stay writable, as intended. The UI shows those settings disabled with an explanation (`<fieldset disabled>` + `DemoReadOnlyNote`).
 **Tests:** `demo-lock` suite in PGlite (21 checks: the demo is blocked on 6 write paths and can still add, approve and edit reviews and responses; a normal user loses nothing). `npm run test:rls -- --demo` checks the same in production once `0006` is applied.
@@ -65,7 +65,7 @@ Severity follows impact × likelihood for this app: a public demo, small user ba
 
 ### S-07 · AI endpoint hardening — Medium
 **What:** `/api/responses/generate` read `body.reviewId` unvalidated, returned 404/500 for everything, relied only on RLS for ownership, and had only the shared demo cap.
-**Fix:** zod schema (`reviewId` must be a UUID) → 400; no session → 401; review not visible → 404; explicit `businesses.user_id === user.id` check → 403; quota → 429; quota check unavailable → 503 (fails closed); upstream failure / rejected output → 502. Per-user limits in the atomic `claim_ai_generation()` (migration 0005): `AI_USER_MINUTE_LIMIT` (default 5) and `AI_USER_DAILY_LIMIT` (default 100), plus the demo's shared 20/24 h.
+**Fix:** zod schema (`reviewId` must be a UUID) → 400; no session → 401; review not visible → 404; explicit `businesses.user_id === user.id` check → 403; quota → 429; quota check unavailable → 503 (fails closed); upstream failure / rejected output → 502. Per-user limits in the atomic `claim_ai_generation()` (migration 0005): `AI_USER_MINUTE_LIMIT` (default 5) and `AI_USER_DAILY_LIMIT` (default 30), plus the demo's shared 20/24 h. Migration 0007 adds `AI_GLOBAL_DAILY_LIMIT` (default 200): all non-demo accounts combined, so creating many accounts cannot multiply the spend. The demo always uses the small model.
 **Verified** on a production build: malformed JSON → 400, `"1 or 1=1"` → 400, no session → 401, the demo asking for another tenant's review → 404, a valid request → 200 and one ledger row.
 
 ### S-08 · Prompt injection — Medium (mitigated)
@@ -106,8 +106,8 @@ Each call mints a session for the demo account. Abuse means load and session chu
 ### S-17 · Leaked-password protection — Low
 The only remaining Supabase security advisor warning. Dashboard → Authentication → Attack Protection → *Prevent use of leaked passwords*.
 
-### S-18 · Offensive content through demo reviews — Low (open)
-By design the demo can add manual reviews. These are visible to later visitors until the reset (Mondays). Recommendation: run `reset-demo.yml` daily (change the cron to `0 4 * * *`).
+### S-18 · Offensive content through demo reviews — Low (mitigated)
+By design the demo can add manual reviews. These are visible to later visitors until the next reset. `reset-demo.yml` now runs daily (`0 4 * * *`), so anything a visitor adds is gone within 24 h.
 
 ### S-19 · `legacy-peer-deps` — Low (open)
 `.npmrc` disables peer-dependency installation and conflict errors. It already hid `vite` missing for `vitest@5`. Removing it is tracked in the repo cleanup.
@@ -147,14 +147,14 @@ No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function`. Review text
 3. **Vercel / `.env.local`:** `NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key>`. **Deploy first**, then step 4. If CAPTCHA is enabled in Supabase before the widget is live, nobody can sign in or sign up.
 4. **Supabase → Authentication → Attack Protection:** *Enable CAPTCHA protection* → provider **Turnstile** → paste the **secret key**. In the same screen, enable *Prevent use of leaked passwords* (S-17).
 5. **Supabase → Authentication → Rate Limits** (S-15): e.g. sign-ups and sign-ins 30 per 5 min per IP, token verifications 30 per 5 min, emails 30 per hour (with custom SMTP).
-6. Optional: Vercel Firewall rule for `POST /api/demo/login` (S-16); daily demo reset (S-18).
+6. Optional: Vercel Firewall rule for `POST /api/demo/login` (S-16).
 
 ## How to re-run the checks
 
 | Command | What | Cost |
 |---|---|---|
 | `npm test` | Unit tests (redirects, prompt, CSRF, analytics) | free |
-| `npm run test:e2e` | 33 Playwright tests against a local Supabase, incl. demo read-only via RLS and open redirects (also in CI) | free |
+| `npm run test:e2e` | 36 Playwright tests against a local Supabase, incl. demo read-only via RLS and open redirects (also in CI) | free |
 | `npm run test:rls` / `-- --demo` | Cross-tenant RLS through the REST API on the project in `.env.local` (creates and deletes 2 users) | free |
 | `npm run eval:injection` | 6 live prompt-injection attempts | ≈ $0.02 |
 | `npm audit` | Dependency vulnerabilities | free |

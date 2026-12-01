@@ -80,7 +80,7 @@ npm run dev
 | Workflow | Schedule | What it does |
 |---|---|---|
 | `.github/workflows/keepalive.yml` | every 3 days, 06:17 UTC | Runs one tiny read query (anon key) so the free-tier project is never paused for inactivity again. |
-| `.github/workflows/reset-demo.yml` | Mondays 04:00 UTC | Runs `npm run db:seed`: restores the demo data and the demo credentials. |
+| `.github/workflows/reset-demo.yml` | daily, 04:00 UTC | Runs `npm run db:seed`: restores the demo data and the demo credentials. |
 
 Both can also be started by hand: **Actions → workflow → Run workflow**.
 
@@ -127,7 +127,8 @@ supabase/
 │   ├── 0003_rls.sql             # all RLS policies rewritten
 │   ├── 0004_demo.sql            # businesses.is_demo + reset_demo_data()
 │   ├── 0005_demo_guards.sql     # demo business protections + AI quota ledger
-│   └── 0006_security.sql        # demo read-only settings (RLS), profiles column grants
+│   ├── 0006_security.sql        # demo read-only settings (RLS), profiles column grants
+│   └── 0007_ai_global_limit.sql # global daily cap on AI generations
 └── seed.sql                     # local only: demo user + business
 ```
 

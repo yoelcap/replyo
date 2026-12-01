@@ -388,7 +388,8 @@
       "retryLoad": "Reintentar",
       "aiLimitDemo": "La demo ha alcanzado el límite diario de respuestas con IA. Vuelve mañana o crea tu propia cuenta.",
       "aiLimitUser": "Has alcanzado el límite de generaciones con IA. Espera un poco y vuelve a intentarlo.",
-      "actionError": "No se ha podido guardar el cambio. Inténtalo de nuevo."
+      "actionError": "No se ha podido guardar el cambio. Inténtalo de nuevo.",
+      "aiLimitGlobal": "Ansai ha alcanzado su límite diario de respuestas con IA. Vuelve a intentarlo mañana."
     },
     "settings": {
       "title": "Configuración",

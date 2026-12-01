@@ -388,7 +388,8 @@
       "retryLoad": "Opnieuw proberen",
       "aiLimitDemo": "De demo heeft de dagelijkse limiet voor AI-antwoorden bereikt. Kom morgen terug of maak je eigen account aan.",
       "aiLimitUser": "Je hebt de limiet voor AI-generaties bereikt. Wacht even en probeer het opnieuw.",
-      "actionError": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw."
+      "actionError": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
+      "aiLimitGlobal": "Ansai heeft zijn daglimiet voor AI-antwoorden bereikt. Probeer het morgen opnieuw."
     },
     "settings": {
       "title": "Instellingen",

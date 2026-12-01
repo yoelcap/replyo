@@ -22,7 +22,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, i18n, build and E2E 
 
 ## Environment
 
-`.env.local` (see `.env.local.example`): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL_COMPLEX` / `ANTHROPIC_MODEL_SIMPLE`, `AI_USER_MINUTE_LIMIT`, `AI_USER_DAILY_LIMIT`, `AI_DEMO_DAILY_LIMIT`, `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+`.env.local` (see `.env.local.example`): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL_COMPLEX` / `ANTHROPIC_MODEL_SIMPLE`, `AI_USER_MINUTE_LIMIT` (5), `AI_USER_DAILY_LIMIT` (30), `AI_DEMO_DAILY_LIMIT` (20), `AI_GLOBAL_DAILY_LIMIT` (200, all non-demo accounts), `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 
 ## Project overview
 
@@ -69,16 +69,16 @@ app/
 
 1. CSRF check, Zod body validation, `getUser()`.
 2. Review + business (explicit ownership check besides RLS).
-3. `claim_ai_generation()` (service role, migration 0005): checks the quotas and writes the `ai_generations` ledger row under `pg_advisory_xact_lock`. Runs *before* Anthropic; fails closed (503).
+3. `claim_ai_generation()` (service role, migrations 0005 + 0007): checks per-user, demo and global quotas and writes the `ai_generations` ledger row under `pg_advisory_xact_lock`. Runs *before* Anthropic; fails closed (503).
 4. Tone config (optional, defaults for every field) → `lib/ai/buildPrompt.ts` (untrusted review text fenced in `<review>`, system-prompt canary).
-5. Model: `ANTHROPIC_MODEL_COMPLEX` for ≤ 2★ or text > 400 chars, else `ANTHROPIC_MODEL_SIMPLE`. One retry.
+5. Model: `ANTHROPIC_MODEL_COMPLEX` for ≤ 2★ or text > 400 chars, else `ANTHROPIC_MODEL_SIMPLE`. The demo always uses `ANTHROPIC_MODEL_SIMPLE`. One retry.
 6. Output checks (empty, refusal, prompt leak) → `generation_failed`; else upsert into `responses` (`onConflict: review_id`).
 
 `responses.model_used` must match `^claude-[a-z0-9.-]+$` (CHECK).
 
 ### Demo account
 
-One business with `is_demo = true` (*Taberna El Faro*). Visitors sign in via `/api/demo/login` (magic-link token minted server-side). Settings (business, tone, profile, team) are read-only both in the UI (`DemoReadOnlyNote`, disabled fieldsets) and in the DB (`private.is_demo_user()` in RLS + column grants, migration 0006). Reviews can be changed. `public.reset_demo_data()` restores it; run by `supabase/seed.sql` locally and by the `reset-demo` GitHub Action in production.
+One business with `is_demo = true` (*Taberna El Faro*). Visitors sign in via `/api/demo/login` (magic-link token minted server-side). Settings (business, tone, profile, team) are read-only both in the UI (`DemoReadOnlyNote`, disabled fieldsets) and in the DB (`private.is_demo_user()` in RLS + column grants, migration 0006). Reviews can be changed. `public.reset_demo_data()` restores it; run by `supabase/seed.sql` locally and daily (04:00 UTC) by the `reset-demo` GitHub Action in production.
 
 ### i18n
 
@@ -100,7 +100,7 @@ One business with `is_demo = true` (*Taberna El Faro*). Visitors sign in via `/a
 
 ## Database
 
-Migrations in `supabase/migrations/` (0001 baseline, 0002 fixes, 0003 RLS, 0004 demo, 0005 demo guards + AI ledger, 0006 security). Never edit an applied migration; add a new one. Show the SQL to the owner before applying anything to production.
+Migrations in `supabase/migrations/` (0001 baseline, 0002 fixes, 0003 RLS, 0004 demo, 0005 demo guards + AI ledger, 0006 security, 0007 global AI cap). Never edit an applied migration; add a new one. Show the SQL to the owner before applying anything to production.
 
 ## Design system
 

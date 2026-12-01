@@ -388,7 +388,8 @@
       "retryLoad": "Erneut versuchen",
       "aiLimitDemo": "Die Demo hat ihr tägliches Limit für KI-Antworten erreicht. Kommen Sie morgen wieder oder erstellen Sie Ihr eigenes Konto.",
       "aiLimitUser": "Sie haben das Limit für KI-Generierungen erreicht. Bitte warten Sie kurz und versuchen Sie es erneut.",
-      "actionError": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es erneut."
+      "actionError": "Die Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+      "aiLimitGlobal": "Ansai hat das Tageslimit für KI-Antworten erreicht. Bitte versuche es morgen erneut."
     },
     "settings": {
       "title": "Einstellungen",

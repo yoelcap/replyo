@@ -1,4 +1,4 @@
-# Weekly reset of the public demo account (scripts/reset-demo.ts): restores
+# Daily reset of the public demo account (scripts/reset-demo.ts): restores
 # the 40 sample reviews, the tone config and the demo credentials, undoing
 # whatever visitors changed. Only ever touches the business flagged is_demo.
 #
@@ -8,7 +8,7 @@ name: Reset demo account
 
 on:
   schedule:
-    - cron: "0 4 * * 1" # Mondays 04:00 UTC
+    - cron: "0 4 * * *" # every day at 04:00 UTC (docs/SECURITY.md S-18)
   workflow_dispatch:
 
 permissions:
