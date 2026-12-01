@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-client";
 import { AuthLayout } from "@/components/auth/AuthLayout";
@@ -12,8 +13,10 @@ function SignupForm() {
   const { t } = useTranslation();
   const captcha = useCaptcha();
 
+  const searchParams = useSearchParams();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  // Pre-filled when arriving from the landing page's beta form.
+  const [email, setEmail] = useState(() => searchParams.get("email")?.slice(0, 254) ?? "");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -188,7 +191,9 @@ function SignupForm() {
 export default function SignupPage() {
   return (
     <TranslationProvider>
-      <SignupForm />
+      <Suspense>
+        <SignupForm />
+      </Suspense>
     </TranslationProvider>
   );
 }

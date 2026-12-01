@@ -8,7 +8,7 @@ Severity follows impact × likelihood for this app: a public demo, small user ba
 
 | ID | Finding | Severity | Status |
 |---|---|---|---|
-| S-01 | Demo visitors could rename the business, change the tone signature, profile and team, visible to the next visitor | High | Fixed in code + RLS (`0006`, pending approval) |
+| S-01 | Demo visitors could rename the business, change the tone signature, profile and team, visible to the next visitor | High | Fixed in code + RLS (`0006`, applied in production) |
 | S-02 | `next@16.2.6`: Proxy/Middleware bypass (App Router + Turbopack) and 6 more vulnerable packages | Critical | Fixed (`next@16.4.3`, `npm audit`: 0) |
 | S-03 | Private routes were protected only by a client-side `useEffect` | High | Fixed (`proxy.ts`) |
 | S-04 | Open redirect in `/auth/callback?next=` | High | Fixed (`8a67c69`) |
@@ -20,7 +20,7 @@ Severity follows impact × likelihood for this app: a public demo, small user ba
 | S-10 | Login CSRF on `/api/demo/login`; no CSRF check on cookie-authenticated POST routes | Medium | Fixed |
 | S-11 | No security headers (CSP, framing, HSTS…) and `X-Powered-By` exposed | Medium | Fixed |
 | S-12 | CSP still allows `'unsafe-inline'` scripts | Low (residual) | Accepted, documented |
-| S-13 | `profiles` writable on every column (`onboarded`, `email`…) | Low | Fixed (`0006`, pending) |
+| S-13 | `profiles` writable on every column (`onboarded`, `email`…) | Low | Fixed (`0006`, applied in production) |
 | S-14 | Failed DB writes in the AI route reported as success | Low | Fixed |
 | S-15 | Auth endpoints rely on Supabase's built-in rate limits | Low | Config documented |
 | S-16 | `/api/demo/login` has no rate limit | Low | Open (mitigation listed) |
@@ -142,7 +142,7 @@ No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function`. Review text
 
 ## Manual steps (owner)
 
-1. **Approve and apply `0006_security.sql`**, then run `npm run test:rls -- --demo`.
+1. ~~Approve and apply `0006_security.sql`~~ Done (applied in production, recorded as version `0006`).
 2. **Cloudflare Turnstile** (dash.cloudflare.com → Turnstile → *Add widget*): hostnames `ansai.app`, `localhost` (plus your Vercel preview domain if you use previews); mode *Managed*. Copy the **site key** and **secret key**.
 3. **Vercel / `.env.local`:** `NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key>`. **Deploy first**, then step 4. If CAPTCHA is enabled in Supabase before the widget is live, nobody can sign in or sign up.
 4. **Supabase → Authentication → Attack Protection:** *Enable CAPTCHA protection* → provider **Turnstile** → paste the **secret key**. In the same screen, enable *Prevent use of leaked passwords* (S-17).
@@ -153,7 +153,8 @@ No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function`. Review text
 
 | Command | What | Cost |
 |---|---|---|
-| `npm test` | Unit tests (redirects, prompt, CSRF) | free |
+| `npm test` | Unit tests (redirects, prompt, CSRF, analytics) | free |
+| `npm run test:e2e` | 33 Playwright tests against a local Supabase, incl. demo read-only via RLS and open redirects (also in CI) | free |
 | `npm run test:rls` / `-- --demo` | Cross-tenant RLS through the REST API on the project in `.env.local` (creates and deletes 2 users) | free |
 | `npm run eval:injection` | 6 live prompt-injection attempts | ≈ $0.02 |
 | `npm audit` | Dependency vulnerabilities | free |

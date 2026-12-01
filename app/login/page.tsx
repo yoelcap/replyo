@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase-client";
 import { AuthLayout } from "@/components/auth/AuthLayout";
@@ -21,7 +21,6 @@ async function getOnboardedRedirect(userId: string): Promise<string> {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect");
   const redirectTo = rawRedirect ? safeNextPath(rawRedirect, "/dashboard") : null;
@@ -67,8 +66,11 @@ function LoginForm() {
 
     const destination =
       redirectTo ?? (await getOnboardedRedirect(data.user.id));
-    router.push(destination);
-    router.refresh();
+    // Full navigation, not router.push() + router.refresh(): the refresh could
+    // race the pending push and leave the page on "Signing in…" (seen
+    // intermittently in E2E). A real request also guarantees the server sees
+    // the new session cookies. `destination` is already an internal path.
+    window.location.assign(new URL(destination, window.location.origin).href);
   };
 
   const handleGoogleLogin = async () => {

@@ -1,28 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/i18n";
 import { DemoButton } from "@/components/DemoButton";
 
 export function FinalCTA() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // The beta is open for sign-up: continue to account creation with the
+  // email pre-filled. (This form used to store the address only in the
+  // visitor's own localStorage, so requests never reached anyone.)
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      const list = JSON.parse(localStorage.getItem("replyo-waitlist") || "[]");
-      list.push({ email, ts: Date.now() });
-      localStorage.setItem("replyo-waitlist", JSON.stringify(list));
-    } catch {
-      // ignore
-    }
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setEmail("");
-    }, 5000);
+    router.push(`/signup?email=${encodeURIComponent(email.trim())}`);
   };
 
   return (
@@ -36,29 +29,23 @@ export function FinalCTA() {
 
         <p className="text-lg md:text-xl text-muted max-w-[540px] mx-auto mb-10">{t("cta.subtitle")}</p>
 
-        {!submitted ? (
-          <form
-            onSubmit={handleSubmit}
-            className="flex flex-col sm:flex-row gap-3 max-w-[480px] mx-auto"
-          >
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t("hero.form_placeholder")}
-              className="flex-1 px-6 py-[18px] bg-paper border border-line rounded-full text-[15px] focus:outline-none focus:border-forest transition-colors"
-            />
-            <button type="submit" className="btn-primary justify-center">
-              <span>{t("hero.form_cta")}</span>
-              <span>→</span>
-            </button>
-          </form>
-        ) : (
-          <div className="bg-forest text-paper px-6 py-4 rounded-full text-sm font-medium max-w-[480px] mx-auto">
-            {t("hero.form_success")}
-          </div>
-        )}
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col sm:flex-row gap-3 max-w-[480px] mx-auto"
+        >
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={t("hero.form_placeholder")}
+            className="flex-1 px-6 py-[18px] bg-paper border border-line rounded-full text-[15px] focus:outline-none focus:border-forest transition-colors"
+          />
+          <button type="submit" className="btn-primary justify-center">
+            <span>{t("hero.form_cta")}</span>
+            <span>→</span>
+          </button>
+        </form>
 
         <div className="mt-8 flex flex-col items-center gap-3">
           <p className="text-sm text-muted">{t("cta.demo_hint")}</p>

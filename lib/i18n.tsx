@@ -41,7 +41,9 @@ type TranslationContextType = {
 
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
 
-const STORAGE_KEY = "replyo-locale";
+const STORAGE_KEY = "ansai-locale";
+/** Key used before the Replyo → Ansai rename; read once and migrated. */
+const LEGACY_STORAGE_KEY = "replyo-locale";
 
 export function TranslationProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("es");
@@ -50,6 +52,9 @@ export function TranslationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let initial: Locale = "es";
     try {
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy && !localStorage.getItem(STORAGE_KEY)) localStorage.setItem(STORAGE_KEY, legacy);
+      if (legacy) localStorage.removeItem(LEGACY_STORAGE_KEY);
       const saved = localStorage.getItem(STORAGE_KEY) as Locale | null;
       if (saved && saved in translations) {
         initial = saved;

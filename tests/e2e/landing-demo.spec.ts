@@ -22,4 +22,14 @@ test.describe("Landing and public demo", () => {
     // 7 pending reviews in the seed.
     await expect(page.getByText("Reseñas pendientes", { exact: false }).first()).toBeVisible();
   });
+
+  test("the beta form continues to sign-up with the email pre-filled", async ({ page }) => {
+    await page.goto("/#cta");
+    const cta = page.locator("#cta");
+    await cta.getByRole("textbox").fill("chef@example.be");
+    await cta.getByRole("button", { name: /Solicitar/ }).click();
+
+    await expect(page).toHaveURL(/\/signup\?email=chef%40example\.be$/);
+    await expect(page.getByLabel("Email")).toHaveValue("chef@example.be");
+  });
 });

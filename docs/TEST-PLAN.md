@@ -10,7 +10,7 @@ each layer, and the real bugs the tests were written for.
 | Static checks | ESLint, `tsc` | whole repo | ✅ | type errors, React/Next pitfalls |
 | i18n consistency | `scripts/check-i18n.mjs` | 521 keys × 5 locales | ✅ | missing/extra keys, empty strings, mismatched `{placeholders}`, keys used in code but missing in `es.json` |
 | Unit | Vitest | 61 tests | ✅ | pure logic: KPI/alert/insight rules, open-redirect guard, CSRF check, prompt building and injection defences, rich-text rendering |
-| End-to-end | Playwright + local Supabase | 32 tests | ✅ | real user flows through the production build, real Postgres/RLS/Auth |
+| End-to-end | Playwright + local Supabase | 33 tests | ✅ | real user flows through the production build, real Postgres/RLS/Auth |
 | RLS audit | `scripts/security-rls-check.ts` | 52 checks | ❌ manual | cross-tenant isolation on every table, anon access, demo write lock |
 | Prompt-injection eval | `scripts/eval-prompt-injection.ts` | 6 attacks | ❌ manual (costs credits) | the model does not follow instructions hidden in reviews |
 
@@ -45,7 +45,7 @@ branch of every rule.
 
 | Area | Spec | Cases |
 |---|---|---|
-| Landing + demo | `landing-demo.spec.ts` | landing returns 200; "Probar demo" → *Taberna El Faro* dashboard with demo banner and rule-based alerts |
+| Landing + demo | `landing-demo.spec.ts` | landing returns 200; "Probar demo" → *Taberna El Faro* dashboard with demo banner and rule-based alerts; the beta form continues to sign-up with the email pre-filled |
 | Auth | `auth.spec.ts` | valid login; wrong password shows the translated error (ES and EN); account menu links; logout clears the session |
 | Redirects | `redirects.spec.ts` | private route → `/login?redirect=…` → back to the same route after login; `/login?redirect=` with `//evil.com`, `https://evil.com`, `/\evil.com`; `/auth/callback?next=https://evil.com` with an invalid code **and with a genuine PKCE code** (real reset email) |
 | Reviews | `reviews.spec.ts` | filter by status, stars and text; edit the reply in the slide-over (persisted); approve; reject; a failed save shows an error (Supabase 500 simulated); approve disabled without a reply |
@@ -95,7 +95,7 @@ npm run check:i18n
 # End-to-end (needs Docker)
 npx supabase start          # local stack: migrations + supabase/seed.sql
 npx playwright install chromium
-npm run test:e2e            # builds the app against the local stack and runs 32 tests
+npm run test:e2e            # builds the app against the local stack and runs 33 tests
 npx playwright show-report  # HTML report, traces and videos of failures
 E2E_DEV=1 npm run test:e2e  # faster iteration with `next dev` (less faithful)
 
@@ -148,7 +148,7 @@ now guards it.
   RLS, and the script passes 52/52 against the hosted project. Until the image
   is upgraded and this is re-checked, `test:rls` stays a manual check against
   a hosted project and is not part of CI.
-- **Lint warnings:** 26 warnings remain from `eslint-plugin-react-hooks` v7
+- **Lint warnings:** 25 warnings remain from `eslint-plugin-react-hooks` v7
   rules written for the React Compiler (not enabled here). They are
   intentionally warnings, not errors; see `eslint.config.mjs`.
 - **E2E covers Chromium only** (see §4).

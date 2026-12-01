@@ -5,218 +5,107 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev       # Start dev server (Next.js Turbopack)
-npm run build     # Production build + TypeScript check
-npm run lint      # ESLint
+npm run dev          # dev server (Turbopack)
+npm run build        # production build
+npm run lint         # ESLint (flat config, eslint.config.mjs). `next lint` no longer exists in Next 16
+npm run typecheck    # next typegen && tsc --noEmit
+npm test             # Vitest unit tests (tests/unit)
+npm run check:i18n   # same keys in the 5 locales, placeholders match, used keys exist
+npm run test:e2e     # Playwright (tests/e2e). Needs `npx supabase start` first
+npm run test:rls     # cross-tenant RLS audit against the project in .env.local (manual)
+npm run db:seed      # create/reset the demo account (scripts/reset-demo.ts)
 ```
 
-There are no tests yet. TypeScript checking runs as part of `npm run build`.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, i18n, build and E2E on every push. Before committing: typecheck + build + unit tests green.
+
+**Windows note:** run Vitest/Playwright from a shell whose cwd is `C:\…` (uppercase drive). With `c:\…` Vite loads two copies of Vitest and every suite fails with "Cannot read properties of undefined (reading 'config')".
 
 ## Environment
 
-Requires `.env.local` with:
-```
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=        # server-only; used by /api/complete-onboarding to bypass RLS
-ANTHROPIC_API_KEY=
-NEXT_PUBLIC_API_URL=http://localhost:3000
-```
+`.env.local` (see `.env.local.example`): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL_COMPLEX` / `ANTHROPIC_MODEL_SIMPLE`, `AI_USER_MINUTE_LIMIT`, `AI_USER_DAILY_LIMIT`, `AI_DEMO_DAILY_LIMIT`, `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 
 ## Project overview
 
-**Ansai** (branded as Replyo internally) — a SaaS for HoReCa businesses (restaurants, bars, hotels) to manage Google reviews with AI. Supabase Auth is wired up. Stripe is planned but not yet integrated.
+**Ansai**: SaaS for HoReCa businesses (restaurants, bars, hotels) to answer Google reviews with AI. Private beta, deployed on Vercel at https://www.ansai.app (`ansai.app` redirects to `www`). Google Business Profile import/publish is pending API approval; reviews are added manually or come from the demo seed. Stripe is not integrated.
 
 ## Architecture
 
-### Next.js App Router structure
+### App Router
 
 ```
 app/
-├── page.tsx                   # Landing page
-├── demo/page.tsx              # Interactive demo
-├── login/page.tsx             # Email/password + Google OAuth login
-├── signup/page.tsx            # Registration with email confirmation flow
-├── forgot-password/page.tsx   # Sends reset email
-├── reset-password/page.tsx    # Sets new password after reset link
-├── terms/ privacy/            # Legal pages
-├── auth/callback/route.ts     # Server route: exchanges OAuth/email code, checks onboarding
-├── dashboard/
-│   ├── layout.tsx             # TranslationProvider + AppShell
-│   └── page.tsx               # KPIs, pending reviews, chart, alerts
-├── reviews/
-│   ├── layout.tsx             # TranslationProvider + AppShell
-│   └── page.tsx               # Full review list with filters, status badges, slide-over
-├── insights/
-│   ├── layout.tsx             # TranslationProvider + AppShell
-│   └── page.tsx               # Period-aware analytics (rating, stars, language, topics)
-├── settings/
-│   ├── layout.tsx             # TranslationProvider + AppShell + horizontal tab nav
-│   ├── page.tsx               # Redirects to /settings/business
-│   ├── business/page.tsx
-│   ├── tone/page.tsx
-│   ├── integrations/page.tsx
-│   ├── team/page.tsx
-│   ├── billing/page.tsx
-│   └── account/page.tsx
-└── dev-login/page.tsx         # Redirects to /login (blocked in production by middleware)
+├── page.tsx, demo/, terms/, privacy/          public
+├── login/ signup/ forgot-password/ reset-password/   auth pages (AuthLayout, translated with t())
+├── auth/callback/route.ts    exchanges the PKCE code; ?next= goes through safeNextPath()
+├── onboarding/               single step → POST /api/complete-onboarding
+├── (private)/layout.tsx      TranslationProvider + AppShell for everything below
+│   ├── dashboard/  reviews/  insights/
+│   └── settings/   layout.tsx (tab bar) + business, tone, integrations, team, billing, account
+└── api/
+    ├── responses/generate/route.ts   AI reply (see below)
+    ├── demo/login/route.ts           one-click demo sign-in (POST form, CSRF-checked)
+    └── complete-onboarding/route.ts  creates the default business (service role)
 ```
 
-Each private section has its own `layout.tsx` with `<TranslationProvider><AppShell>`. The `/settings` layout also includes a horizontal tab bar inside `SettingsInner` (see [app/settings/layout.tsx](app/settings/layout.tsx)).
+`proxy.ts` (Next 16's middleware) rejects private routes without a valid session on the server (`getClaims()` verifies the JWT) and redirects to `/login?redirect=<path>`. The `AppShell` client redirect is only a fallback. Data access is protected independently by RLS.
 
-### Private app component tree
+### Auth
 
-```
-AppShell (components/app/AppShell.tsx)
-├── Sidebar                 — forest-bg nav with collapsible Settings, mobile drawer
-├── AppHeader               — business name, language selector, avatar dropdown
-└── main > {children}
-```
+- `lib/supabase-client.ts`: browser client, module-level singleton. `lib/supabase-server.ts`: server client with `cookies()` (always `getAll`/`setAll`). `lib/supabase-admin.ts`: service role, server only.
+- `lib/auth/useAuth.ts` returns `{ user, profile, business, loading, login, signup, logout, resetPassword, updatePassword }`. `business` is fetched by `user_id`; `business.id` scopes every query; `business.is_demo` flags the demo.
+- Never `await` a Supabase call inside `onAuthStateChange`: supabase-js holds its auth lock there and the call deadlocks. Defer with `setTimeout(…, 0)`.
+- Supabase triggers (do not touch): `on_auth_user_created` creates the `profiles` row; `updated_at` triggers on all tables.
+- Every user-supplied redirect (`?redirect=`, `?next=`) must go through `safeNextPath()` (`lib/safe-redirect.ts`).
 
-- Dashboard sub-components: `components/app/dashboard/`
-- Insights charts: `components/app/insights/` (`RatingEvolutionChart`, `StarsChart`, `LanguageDonut`)
-- Auth page wrapper: `components/auth/AuthLayout.tsx` — used by login/signup/forgot-password/reset-password
+### Data and analytics
 
-### Auth system (Supabase Auth)
+- Shared UI types: `lib/types.ts` (`Review`, `Metric`, `DashboardMetrics`, `Period`, `InsightsData`, …). There is no mock data; every private screen reads Supabase.
+- KPI/chart/alert/insights logic lives in pure functions in `lib/analytics/` (`dashboard.ts`, `insights.ts`, `reviews.ts`), unit-tested in `tests/unit/analytics.test.ts`. Pages fetch rows and call these.
+- `responses.review_id` is UNIQUE, so PostgREST embeds `responses` as an **object** (not an array). Use `firstResponse()`.
+- DB review statuses: `pending | approved | rejected | published`, mapped in the UI to `pending | responded | ignored`. A review is "answered" when `approved` or `published`.
+- Dashboard alerts are rules (`ALERT_RULES` in `lib/analytics/dashboard.ts`): 1-2★ pending > 48 h, new 1-2★ pending, weekly average change ≥ 0.5 (≥ 2 reviews per week), pending > 7 days.
 
-Auth is handled by Supabase. Key files:
+### AI reply generation (`app/api/responses/generate/route.ts`)
 
-- **`lib/supabase-client.ts`** — `createBrowserClient` from `@supabase/ssr`. Use in Client Components.
-- **`lib/supabase-server.ts`** — `createServerClient` with `cookies()` from `next/headers`. Use in Server Components and Route Handlers.
-- **`lib/auth/useAuth.ts`** — Client hook. Returns `{ user, profile, business, loading, login, signup, logout, resetPassword, updatePassword }`.
-  - `user` — Supabase `User` object (has `.email`, `.id`, `.user_metadata`)
-  - `profile` — row from `public.profiles` (has `full_name`, `onboarded`, `current_business_id`, etc.)
-  - `business` — row from `public.businesses` (has `name`, `type`, `city`, etc.). Fetched by `user_id`, not by `current_business_id`. `business.id` is the foreign key to use for all business-scoped DB queries.
-  - All auth methods return `Promise<{ error?: string }>` or `Promise<void>`.
-  - `lib/supabase-client.ts` uses a **module-level** singleton (not a React-level ref). Calling `createClient()` anywhere in a Client Component always returns the same instance.
-- **`middleware.ts`** — Runs on every request. Makes **up to 2 network round-trips per navigation**:
-  1. `supabase.auth.getUser()` — always (validates token with Supabase Auth server).
-  2. `supabase.from("profiles").select("onboarded")` — only when user is authenticated and on a protected non-onboarding path, or when user is on `/onboarding`. This is a Supabase DB query and is the source of intermittent ~1300ms latency spikes.
-  Protects `/dashboard`, `/reviews`, `/insights`, `/settings`, `/onboarding`. Blocks `/dev-login` in production.
-- **`app/auth/callback/route.ts`** — Exchanges the PKCE code for a session, then redirects to `/onboarding` or `/dashboard` based on `profile.onboarded`. Respects a `?next=` override (used by password reset to go to `/reset-password`).
+1. CSRF check, Zod body validation, `getUser()`.
+2. Review + business (explicit ownership check besides RLS).
+3. `claim_ai_generation()` (service role, migration 0005): checks the quotas and writes the `ai_generations` ledger row under `pg_advisory_xact_lock`. Runs *before* Anthropic; fails closed (503).
+4. Tone config (optional, defaults for every field) → `lib/ai/buildPrompt.ts` (untrusted review text fenced in `<review>`, system-prompt canary).
+5. Model: `ANTHROPIC_MODEL_COMPLEX` for ≤ 2★ or text > 400 chars, else `ANTHROPIC_MODEL_SIMPLE`. One retry.
+6. Output checks (empty, refusal, prompt leak) → `generation_failed`; else upsert into `responses` (`onConflict: review_id`).
 
-**Supabase triggers (already configured, do not touch):**
-- `on_auth_user_created` — automatically creates a `public.profiles` row when a user signs up. Do NOT create the profile manually after signup.
-- `updated_at` triggers — do NOT manually update `updated_at` on any table.
+`responses.model_used` must match `^claude-[a-z0-9.-]+$` (CHECK).
 
-**AppShell** derives the display name as `business?.name ?? profile?.full_name ?? user.email`. The client guard in `AppShell` (`useEffect` redirect) is a fallback to the middleware, not the primary gate.
+### Demo account
 
-### Onboarding flow
+One business with `is_demo = true` (*Taberna El Faro*). Visitors sign in via `/api/demo/login` (magic-link token minted server-side). Settings (business, tone, profile, team) are read-only both in the UI (`DemoReadOnlyNote`, disabled fieldsets) and in the DB (`private.is_demo_user()` in RLS + column grants, migration 0006). Reviews can be changed. `public.reset_demo_data()` restores it; run by `supabase/seed.sql` locally and by the `reset-demo` GitHub Action in production.
 
-`app/onboarding/page.tsx` — simple single-step page shown to new users (middleware redirects here when `profile.onboarded = false`). The only action is a button that calls `POST /api/complete-onboarding`.
+### i18n
 
-`app/api/complete-onboarding/route.ts` — authenticated Route Handler that:
-1. Verifies session with `supabase.auth.getUser()`.
-2. Creates a default `businesses` row if one doesn't exist (using the **admin client** with `SUPABASE_SERVICE_ROLE_KEY` to bypass RLS).
-3. Upserts `profiles` row with `onboarded: true`.
+`lib/i18n.tsx`: `TranslationProvider` + `useTranslation()` → `{ t, locale, setLocale }`. Locales `es` (default), `en`, `nl`, `fr`, `de` in `locales/*.json`. Locale stored in `localStorage["ansai-locale"]`; `<html lang>` is kept in sync. Add every new key to all 5 files (`npm run check:i18n` enforces it). For strings with links, use `renderTags()` (`lib/rich-text.tsx`).
 
-After success the page does `router.push("/dashboard")`, which triggers the middleware profiles query again and lets through because `onboarded` is now `true`.
+### Other patterns
 
-### AI response generation
+- `lib/hooks/usePendingCount.ts`: `AppShell` provides `refreshPendingCount()`; call it after review status changes.
+- `lib/hooks/useToast.ts`: `toast.success/error/warning/info` (provider in the root layout).
+- Always check `{ error }` on Supabase writes and show `app.reviews.actionError` instead of a success toast.
+- `lib/utils.ts` `cn()`; `lib/constants.ts` `CONTACT_EMAIL`.
 
-`app/api/responses/generate/route.ts` — Route Handler that generates a review reply using Anthropic.
+## Testing
 
-**Model selection:** `claude-opus-4-7` for reviews with rating ≤ 2★ or text > 400 chars; `claude-haiku-4-5-20251001` for everything else.
+- **Unit** (`tests/unit/`, Vitest, node env): pure functions only.
+- **E2E** (`tests/e2e/`, Playwright): runs the production build (or `next dev` with `E2E_DEV=1`) on port 3100 against the **local** Supabase; `tests/e2e/env.ts` refuses non-local hosts. Each test creates its own owner via `createOwner()` (service role). Anthropic is replaced by `tests/e2e/mock-anthropic.mjs` through `ANTHROPIC_BASE_URL`. Use `data-testid` / accessible names; scope `getByRole("alert")` (Next's route announcer is also an alert).
+- README screenshots: `SCREENSHOTS=1 npx playwright test --project=screenshots`.
+- Full plan, coverage gaps and bug log: `docs/TEST-PLAN.md`. Security review: `docs/SECURITY.md`.
 
-**Data flow per request:**
-1. Fetch review from `reviews` table.
-2. Fetch business from `businesses` table (`name`, `type`).
-3. Fetch tone config from `tone_configs` table (may not exist — all fields have defaults).
-4. Call Anthropic with one retry on failure.
-5. Post-process: strip em-dash / en-dash.
-6. Upsert into `responses` table (keyed on `review_id`, `onConflict: "review_id"`).
+## Database
 
-**`tone_configs` table fields:** `formality` (`very_informal | informal | neutral | formal | very_formal`), `response_length` (`short | medium | long`), `response_language` (`auto` or locale code), `signature` (string appended to every reply), `forbidden_phrases` (string[]), `favorite_phrases` (string[]).
-
-**`responses` table fields:** `review_id` (unique), `text`, `status` (`generated | generation_failed`), `model_used`, `tokens_input`, `tokens_output`, `approved_at`.
-
-### PendingCount pattern
-
-`lib/hooks/usePendingCount.ts` — exports `PendingCountContext` and `usePendingCount()`. `AppShell` provides the context with a `refreshPendingCount` callback. Child components (e.g. `ReviewSlideOver`) call `usePendingCount().refreshPendingCount()` after status changes to update the sidebar badge without prop-drilling.
-
-### i18n system
-
-`lib/i18n.tsx` exports a React context (`TranslationProvider`) and `useTranslation()` hook. Every page that uses translations must wrap its content in `<TranslationProvider>` — it is **NOT** in the root layout.
-
-**5 locales:** `es` (default), `en`, `nl`, `fr`, `de` — JSON files in `locales/`.
-
-**Usage pattern:**
-```tsx
-const { t, locale, setLocale } = useTranslation();
-t("app.dashboard.title")  // dot-separated key path
-```
-
-Top-level namespaces: `nav`, `hero`, `demo`, `problem`, `how`, `features`, `pricing`, `faq`, `cta`, `footer`, `terms`, `privacy`, `demo_page`, `for_who`, `trust`, `app` (private app UI), `auth` (auth pages).
-
-When adding new strings, add the key to all 5 locale files. If unsure of a translation, use the Spanish string.
-
-### Key UI libraries
-
-- **recharts** — all charts (line, bar, donut). See `components/app/insights/` for usage patterns.
-- **lucide-react** — all icons throughout the app. Import named icons: `import { Star, Search } from "lucide-react"`.
-
-### Mock data / type mismatches to know
-
-`lib/mock/dashboardData.ts` exports:
-- `getMockDashboardData()` — dashboard KPIs + the 5 most recent pending reviews. Types match future API shape; replace the function body, not the types.
-- `getAllMockReviews()` — all 10 mock reviews across all statuses (`pending`, `responded`, `ignored`). Used by `/reviews`.
-- `getMockPendingCount()` — pending review count for the sidebar badge.
-
-**`Metric` interface** (defined in `dashboardData.ts`, re-used everywhere including insights):
-```ts
-{ value: number | string; change: string; trend: "positive" | "negative" | "neutral"; changeContext: string }
-```
-When constructing real KPI data, build `Metric` objects manually — `change` is a pre-formatted string (e.g. `"+0.2"`), not a raw number.
-
-**Important schema divergences** between the `Review` type and the real DB:
-
-| Field | Mock type | DB schema |
-|---|---|---|
-| `status` | `"pending" \| "responded" \| "ignored"` | `"pending" \| "approved" \| "rejected" \| "published"` |
-| `source` | `"google"` (only) | `"google" \| "facebook" \| "tripadvisor" \| "thefork" \| "manual"` |
-| `language` | `"es" \| "en" \| "nl"` | `"es" \| "en" \| "nl" \| "fr" \| "de"` |
-
-When connecting real data, map DB values to the mock type to avoid breaking existing UI. Do NOT change the exported types in `dashboardData.ts`.
-
-`lib/mock/insightsData.ts` exports:
-- `getMockInsightsData(period: Period)` — KPIs, rating evolution, star distribution, language share, topics, and critical issues.
-- `getRatingDomain(period: Period)` — y-axis domain `[min, max]` for the rating chart.
-- `Period` type: `"7d" | "30d" | "90d" | "year"`.
-
-**Insights-specific DB notes:**
-- `LanguageBucket.code` — the mock uses uppercase (`"NL"`, `"FR"`); the DB `reviews.language` column stores lowercase (`"nl"`, `"fr"`). Map when constructing real buckets.
-- `InsightKPIs.responseRate` and `InsightKPIs.avgResponseTime` — no direct DB columns. `responseRate` can be derived from `COUNT(responses) / COUNT(reviews)`; `avgResponseTime` requires `responses.approved_at - reviews.review_date`. Neither is available if `responses` rows are missing.
-- Topics (`InsightsData.topics`) have no NLP pipeline yet — keep as mock or hide the section.
-
-### Utilities
-
-- `lib/utils.ts` — `cn(...inputs)`: `clsx` + `tailwind-merge` helper. Use for all conditional Tailwind class merging.
-- `lib/constants.ts` — `CONTACT_EMAIL = "contact@ansai.app"`.
-- `lib/hooks/useToast.ts` — `useToast()` hook. `ToastProvider` is in the root layout, so it's available everywhere. Usage: `const { toast } = useToast(); toast.success("msg"); toast.error("msg")`.
+Migrations in `supabase/migrations/` (0001 baseline, 0002 fixes, 0003 RLS, 0004 demo, 0005 demo guards + AI ledger, 0006 security). Never edit an applied migration; add a new one. Show the SQL to the owner before applying anything to production.
 
 ## Design system
 
-**Palette** (defined in `tailwind.config.ts`):
-- `cream` / `cream-dark` — backgrounds
-- `paper` — card / elevated surfaces
-- `forest` / `forest-dark` / `forest-light` — primary accent (CTAs, sidebar)
-- `terra` / `terra-light` — warm accent, alerts, negative trends
-- `gold` — star ratings, premium features
-- `ink` / `ink-soft` — body text
-- `muted` — secondary text
-- `line` — borders, dividers
-
-**Fonts:** `font-serif` (Fraunces) for headings/display, `font-sans` (Inter) for body. Both loaded via `next/font/google` in `app/layout.tsx`.
-
-**Utility classes** (defined in `globals.css`):
-- `.container-x` — max-width 1280px centered with responsive padding
-- `.btn-primary` — forest pill button
-- `.btn-ghost` — transparent text button
-- `.section-eyebrow` — small uppercase terra label above section titles
-- `.display-serif` — Fraunces with tracking and stylistic set
-
-**Animations** (defined in `tailwind.config.ts`): `animate-slide-up`, `animate-pulse-slow`, `animate-spin-slow`.
-
-**Style rule:** No blue SaaS aesthetics. Use the palette above. Terracota (`terra`) for alerts/negative, forest for positive/primary.
-
-**Chart containers:** Recharts `ResponsiveContainer` requires its parent to have an explicit pixel height (e.g. `h-48` / `h-64` Tailwind class or `style={{ height: 200 }}`). A parent with only `height: 100%` or no height causes the `width(-1) height(-1)` console warning and broken renders.
+- Palette (`tailwind.config.ts`): `cream`/`cream-dark` backgrounds, `paper` cards, `forest` (primary, positive), `terra` (alerts, negative), `gold` (stars), `ink`/`ink-soft` text, `muted`, `line`. No blue SaaS look.
+- Fonts: `font-serif` (Fraunces) headings, `font-sans` (Inter) body.
+- Utilities (`globals.css`): `.container-x`, `.btn-primary`, `.btn-ghost`, `.section-eyebrow`, `.display-serif`.
+- Recharts `ResponsiveContainer` needs a parent with an explicit pixel height.
+- Icons: `lucide-react`.

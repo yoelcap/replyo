@@ -21,7 +21,7 @@ test.describe("Authentication", () => {
 
   test("a wrong password shows a translated error (en)", async ({ page }) => {
     const owner = await createOwner();
-    await page.addInitScript(() => localStorage.setItem("replyo-locale", "en"));
+    await page.addInitScript(() => localStorage.setItem("ansai-locale", "en"));
     await page.goto("/login");
     await page.getByLabel("Email").fill(owner.email);
     await page.getByLabel("Password").fill("not-the-password");

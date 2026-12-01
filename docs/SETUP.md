@@ -2,7 +2,7 @@
 
 How to run Ansai from scratch, either fully local (Supabase in Docker) or against a hosted Supabase project.
 
-**Requirements:** Node.js 20+, npm. For the local stack you also need Docker Desktop, running.
+**Requirements:** Node.js 22, npm. For the local stack you also need Docker Desktop, running.
 
 ```bash
 git clone <repo> ansai && cd ansai
@@ -25,7 +25,7 @@ npm run db:reset      # applies supabase/migrations/* and supabase/seed.sql
 npm run dev           # http://localhost:3000
 ```
 
-The seed creates the demo account (`demo@ansai.local` / `ansai-demo-local`) with the business **Taberna El Faro**: 40 reviews in 5 languages over the last 12 months. Local auth settings (redirect URLs, 8-character minimum password, no email confirmation) live in `supabase/config.toml`. Emails sent by local Auth show up in Inbucket at <http://127.0.0.1:54324>.
+The seed creates the demo account (`demo@ansai.local` / `ansai-demo-local`) with the business **Taberna El Faro**: 40 reviews in 5 languages over the last 12 months. Local auth settings (redirect URLs, 8-character minimum password, no email confirmation) live in `supabase/config.toml`. Emails sent by local Auth show up in Mailpit at <http://127.0.0.1:54324>.
 
 ## Option B: hosted Supabase project
 
@@ -103,7 +103,14 @@ Create these in **GitHub → Settings → Secrets and variables → Actions → 
 | Script | What it does |
 |---|---|
 | `npm run dev` | Next.js dev server |
-| `npm run build` | Production build + type check |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Route types + `tsc --noEmit` |
+| `npm test` | Unit tests (Vitest) |
+| `npm run check:i18n` | Same keys in the 5 locales, matching placeholders |
+| `npm run test:e2e` | E2E tests (Playwright) against the **local** stack; see `docs/TEST-PLAN.md` |
+| `npm run test:rls` | Cross-tenant RLS audit against the project in `.env.local` (creates and deletes 2 users) |
+| `npm run eval:injection` | Prompt-injection eval against the real Anthropic API (spends credits) |
 | `npm run db:start` | Start the local Supabase stack (Docker) |
 | `npm run db:reset` | Recreate the **local** database from migrations + `supabase/seed.sql` |
 | `npm run db:push` | Apply pending migrations to the **linked** hosted project |
@@ -119,7 +126,8 @@ supabase/
 │   ├── 0002_fixes.sql           # CHECK fix, function hardening, token column grants, indexes
 │   ├── 0003_rls.sql             # all RLS policies rewritten
 │   ├── 0004_demo.sql            # businesses.is_demo + reset_demo_data()
-│   └── 0005_demo_guards.sql     # demo business protections + AI quota ledger
+│   ├── 0005_demo_guards.sql     # demo business protections + AI quota ledger
+│   └── 0006_security.sql        # demo read-only settings (RLS), profiles column grants
 └── seed.sql                     # local only: demo user + business
 ```
 
